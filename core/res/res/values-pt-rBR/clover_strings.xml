@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2024-2026 The Clover Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
+    <!-- Status bar network traffic monitor strings -->
+    <string name="kilobitspersecond_short">kb/s</string>
+    <string name="megabitspersecond_short">Mb/s</string>
+    <string name="kilobytespersecond_short">kB/s</string>
+    <string name="megabytespersecond_short">MB/s</string>
+
+<!-- Pocket Lock -->
+    <string name="pocket_mode_title">O modo bolso está ativo</string>
+    <string name="pocket_mode_illustration_description">Ilustração de um celular no bolso</string>
+    <string name="pocket_mode_instructions_header">Para usar o celular:</string>
+    <string name="pocket_mode_instruction_step1">1. Certifique-se de que a área verde (sensor de proximidade) exibida acima esteja desobstruída e livre de sujeira ou poeira.</string>
+    <string name="pocket_mode_instruction_step2">2. Pressione e segure o botão liga/desliga para sair do modo bolso.</string>
+
+</resources>
