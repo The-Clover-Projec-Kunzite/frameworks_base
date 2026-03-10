@@ -102,6 +102,47 @@ public class KeyBoxManager {
     }
 
     /**
+     * Returns the number of days remaining until the keybox's issuer certificate
+     * chain for [algorithm] expires, or null if no keybox is loaded for that
+     * algorithm. Uses the earliest notAfter across the whole chain (not just the
+     * immediate issuer), since any certificate expiring breaks the chain.
+     * Negative once expired.
+     */
+    public Long getDaysUntilExpiry(String algorithm) {
+        KeyBox keybox = getKeybox(algorithm);
+        if (keybox == null || keybox.certificates == null || keybox.certificates.isEmpty()) {
+            return null;
+        }
+        long earliestNotAfter = Long.MAX_VALUE;
+        for (Certificate cert : keybox.certificates) {
+            try {
+                long notAfter = ((X509Certificate) cert).getNotAfter().getTime();
+                if (notAfter < earliestNotAfter) {
+                    earliestNotAfter = notAfter;
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to read notAfter from keybox certificate", e);
+            }
+        }
+        if (earliestNotAfter == Long.MAX_VALUE) {
+            return null;
+        }
+        return (earliestNotAfter - System.currentTimeMillis()) / (1000L * 60 * 60 * 24);
+    }
+
+    /**
+     * Returns the smaller of the EC and RSA keybox expiries, for a single
+     * status line in the UI. Null if neither keybox is loaded.
+     */
+    public Long getEarliestDaysUntilExpiry() {
+        Long ec = getDaysUntilExpiry("EC");
+        Long rsa = getDaysUntilExpiry("RSA");
+        if (ec == null) return rsa;
+        if (rsa == null) return ec;
+        return Math.min(ec, rsa);
+    }
+
+    /**
      * Keybox that signs a leaf whose own key is [subjectAlgorithm] ("EC" or "RSA").
      * Prefers the keybox of the same algorithm. A keybox with only the other one still
      * works, because a certificate's issuer key doesn't have to match its subject key,
