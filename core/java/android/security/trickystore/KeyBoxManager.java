@@ -24,6 +24,7 @@ import org.xmlpull.v1.XmlPullParserFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.StringReader;
+import java.math.BigInteger;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.PrivateKey;
@@ -38,8 +39,10 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPrivateCrtKeySpec;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -140,6 +143,31 @@ public class KeyBoxManager {
         if (ec == null) return rsa;
         if (rsa == null) return ec;
         return Math.min(ec, rsa);
+    }
+
+    /**
+     * Returns every certificate serial, in both lowercase hex and decimal form,
+     * across all currently loaded keyboxes (EC and RSA). Google's revocation
+     * list keys 128-bit serials as lowercase hex and the old 64-bit ones as
+     * decimal, so both forms are included. Used to check the loaded keybox
+     * against a locally cached revocation warning without re-parsing the
+     * keybox XML the service already validated at load time.
+     */
+    public Set<String> getCertSerials() {
+        Set<String> serials = new HashSet<>();
+        for (KeyBox keybox : mKeyboxes.values()) {
+            if (keybox.certificates == null) continue;
+            for (Certificate cert : keybox.certificates) {
+                try {
+                    BigInteger serial = ((X509Certificate) cert).getSerialNumber();
+                    serials.add(serial.toString(16));
+                    serials.add(serial.toString());
+                } catch (Exception e) {
+                    Log.w(TAG, "Failed to read serial from keybox certificate", e);
+                }
+            }
+        }
+        return serials;
     }
 
     /**

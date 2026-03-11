@@ -615,33 +615,50 @@ public class TrickyStoreService {
     }
 
     /**
-     * Logging-only fallback used when the live revocation fetch fails.
-     * Reads the cached bad serial, if any, and logs a warning if it matches
-     * one of the current keybox's serials and the cache is still within the
-     * trust window. Never mutates keybox state — that decision stays with
-     * the Settings UI layer.
+     * Reads the locally cached revoked/suspended serial, or null if the cache
+     * is missing, unreadable, or older than CACHE_TRUST_WINDOW_MS. Shared by
+     * checkCachedRevocation() (the offline fallback used right after a keybox
+     * refresh) and isKeyboxRevoked() (a read-only query against whatever
+     * keybox is currently loaded).
      */
-    private void checkCachedRevocation(List<String> serials) {
-        if (!REVOCATION_CACHE_FILE.exists()) return;
+    private static String readCachedRevokedSerial() {
+        if (!REVOCATION_CACHE_FILE.exists()) return null;
         try {
             String content = new String(
-                java.nio.file.Files.readAllBytes(REVOCATION_CACHE_FILE.toPath()),
-                StandardCharsets.UTF_8);
+                    java.nio.file.Files.readAllBytes(REVOCATION_CACHE_FILE.toPath()),
+                    StandardCharsets.UTF_8);
             org.json.JSONObject obj = new org.json.JSONObject(content);
             long cachedAt = obj.optLong("cachedAt", 0L);
-            if (cachedAt == 0L ||
-                System.currentTimeMillis() - cachedAt > CACHE_TRUST_WINDOW_MS) {
-                return;
+            if (cachedAt == 0L
+                    || System.currentTimeMillis() - cachedAt > CACHE_TRUST_WINDOW_MS) {
+                return null;
             }
-            String cachedSerial = obj.optString("serial", "");
-            if (!cachedSerial.isEmpty() && serials.contains(cachedSerial)) {
-                Log.w(TAG, "Keybox serial " + cachedSerial +
-                        " was cached as revoked/suspended (offline fallback,"
-                        + " live check unavailable)");
-            }
+            String serial = obj.optString("serial", "");
+            return serial.isEmpty() ? null : serial;
         } catch (Exception e) {
             Log.w(TAG, "Failed to read revocation cache", e);
+            return null;
         }
+    }
+
+    private void checkCachedRevocation(List<String> serials) {
+        String cachedSerial = readCachedRevokedSerial();
+        if (cachedSerial != null && serials.contains(cachedSerial)) {
+            Log.w(TAG, "Keybox serial " + cachedSerial +
+                    " was cached as revoked/suspended (offline fallback,"
+                    + " live check unavailable)");
+        }
+    }
+
+    /**
+     * Whether the locally cached revocation warning names a serial that matches
+     * a certificate in the currently loaded keybox. Read-only and synchronous:
+     * it never performs network I/O itself, it only consults what
+     * checkKeyboxRevocation() last wrote.
+     */
+    public boolean isKeyboxRevoked() {
+        String cachedSerial = readCachedRevokedSerial();
+        return cachedSerial != null && mKeyBoxManager.getCertSerials().contains(cachedSerial);
     }
 
     private List<String> extractCertSerials(String xml) {
