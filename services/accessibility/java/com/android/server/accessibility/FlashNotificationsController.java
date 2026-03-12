@@ -27,6 +27,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -168,6 +169,7 @@ class FlashNotificationsController {
     private boolean mIsScreenFlashNotificationEnabled = false;
     private boolean mIsAlarming = false;
     private int mDisplayState = Display.STATE_OFF;
+    private KeyguardManager mKeyguardManager;
     private boolean mIsCameraOpened = false;
     private CameraManager mCameraManager;
     private String mCameraId = null;
@@ -280,6 +282,8 @@ class FlashNotificationsController {
         if (mDisplayManager != null) {
             mDisplayManager.registerDisplayListener(displayListener, null);
         }
+
+        mKeyguardManager = mContext.getSystemService(KeyguardManager.class);
     }
 
     private static Handler getStartedHandler(String tag) {
@@ -513,6 +517,14 @@ class FlashNotificationsController {
             return;
         }
 
+        if (!shouldAllowFlashForScreenState(flashNotification)) {
+            if (DEBUG) {
+                Log.d(LOG_TAG, "Skipping flash notification: screen unlocked and active, mDisplayState="
+                        + mDisplayState);
+            }
+            return;
+        }
+
         if (mIsCameraFlashNotificationEnabled && mCameraId == null) {
             prepareForCameraFlashNotification();
         }
@@ -605,6 +617,18 @@ class FlashNotificationsController {
 
     private boolean isDozeMode() {
         return mDisplayState == Display.STATE_DOZE || mDisplayState == Display.STATE_DOZE_SUSPEND;
+    }
+
+    private boolean shouldAllowFlashForScreenState(@NonNull FlashNotification flashNotification) {
+        if (TAG_PREVIEW.equals(flashNotification.mTag)
+                || TAG_ALARM.equals(flashNotification.mTag)
+                || flashNotification.mForceStartScreenFlash) {
+            return true;
+        }
+
+        final boolean isScreenOffOrDoze = mDisplayState != Display.STATE_ON || isDozeMode();
+        final boolean isKeyguardLocked = mKeyguardManager != null && mKeyguardManager.isKeyguardLocked();
+        return isScreenOffOrDoze || isKeyguardLocked;
     }
 
     private void doCameraFlashNotificationOn() {
