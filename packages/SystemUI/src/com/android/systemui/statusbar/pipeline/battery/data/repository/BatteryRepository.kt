@@ -77,6 +77,12 @@ interface BatteryRepository {
     val isShowBatteryPercentSettingEnabled: StateFlow<Boolean>
 
     /**
+     * [Settings.System.STATUS_BAR_BATTERY_PERCENT_POSITION]. True when the percentage should be
+     * drawn beside the battery icon instead of inside it.
+     */
+    val isPercentBesideSettingEnabled: StateFlow<Boolean>
+
+    /**
      * If available, this flow yields a string that describes the approximate time remaining for the
      * current battery charge and usage information. While subscribed, the estimate is updated every
      * 2 minutes.
@@ -260,6 +266,16 @@ constructor(
             )
             .stateIn(scope, SharingStarted.Lazily, default)
     }
+
+    override val isPercentBesideSettingEnabled: StateFlow<Boolean> =
+        settingsRepository
+            .boolSetting(
+                name = Settings.System.STATUS_BAR_BATTERY_PERCENT_POSITION,
+                defaultValue = false,
+            )
+            .flowOn(bgDispatcher)
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Lazily, false)
 
     /** Get and re-fetch the estimate every 2 minutes while active */
     private val estimate: Flow<String?> = flow {

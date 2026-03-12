@@ -82,6 +82,7 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
     private int mTextColor;
     private int mLevel;
     private int mShowPercentMode = MODE_DEFAULT;
+    private boolean mPercentBeside = false;
     private boolean mShowPercentAvailable;
     private String mEstimateText = null;
     private boolean mPluggedIn;
@@ -438,6 +439,8 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
                             updateContentDescription();
                         }
                     });
+        } else if (mBatteryPercentView != null && mPercentBeside) {
+            setPercentTextAtCurrentLevel();
         } else {
             if (mBatteryPercentView != null) {
                 mEstimateText = null;
@@ -540,18 +543,29 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
                     ? 1 : 0, UserHandle.USER_CURRENT));
         }
 
+        mPercentBeside = shouldShow && !mBatteryStateUnknown
+                && mShowPercentMode != MODE_ESTIMATE
+                && 1 == whitelistIpcs(() -> Settings.System.getIntForUser(
+                        getContext().getContentResolver(),
+                        Settings.System.STATUS_BAR_BATTERY_PERCENT_POSITION,
+                        0, UserHandle.USER_CURRENT));
+
         setBatteryDrawableState(
                 new BatteryDrawableState(
                         mUnifiedBatteryState.getLevel(),
-                        shouldShow,
+                        shouldShow && !mPercentBeside,
                         mUnifiedBatteryState.getColor(),
                         mUnifiedBatteryState.getAttribution()
                 )
         );
 
-        // The legacy impl used the percent view for the estimate and the percent text. The modern
-        // version only uses it for estimate. It can be safely removed here
-        if (mShowPercentMode != MODE_ESTIMATE) {
+        if (mShowPercentMode == MODE_ESTIMATE) {
+        } else if (mPercentBeside) {
+            if (mBatteryPercentView == null) {
+                addPercentView(inflatePercentView());
+            }
+            setPercentTextAtCurrentLevel();
+        } else if (mBatteryPercentView != null) {
             removeView(mBatteryPercentView);
             mBatteryPercentView = null;
         }
