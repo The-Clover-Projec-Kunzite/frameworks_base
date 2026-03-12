@@ -198,6 +198,15 @@ fun UnifiedBattery(
         return
     }
 
+    if (viewModel.isPercentBeside && viewModel.glyphList.isNotEmpty()) {
+        BesidePercentBattery(
+            viewModel = viewModel,
+            isDarkProvider = isDarkProvider,
+            modifier = modifier,
+        )
+        return
+    }
+
     var bounds by remember { mutableStateOf(Rect()) }
 
     val colorProvider = {
@@ -222,6 +231,73 @@ fun UnifiedBattery(
             },
         contentDescription = viewModel.contentDescription.load() ?: "",
     )
+}
+
+/**
+ * Battery icon with the percentage drawn as text beside it, instead of inside the icon. Used when
+ * the user picks "beside the icon" for the battery percentage position.
+ */
+@Composable
+private fun BesidePercentBattery(
+    viewModel: BatteryViewModel,
+    isDarkProvider: () -> IsAreaDark,
+    modifier: Modifier,
+) {
+    val context = LocalContext.current
+    var bounds by remember { mutableStateOf(Rect()) }
+
+    val colorProvider: () -> BatteryColors = {
+        if (isDarkProvider().isDarkTheme(bounds)) {
+            viewModel.colorProfile.dark
+        } else {
+            viewModel.colorProfile.light
+        }
+    }
+
+    Row(
+        modifier =
+            modifier
+                .sysuiResTag(BatteryViewModel.TEST_TAG)
+                .wrapContentWidth()
+                .onLayoutRectChanged { relativeLayoutBounds ->
+                    bounds =
+                        with(relativeLayoutBounds.boundsInScreen) {
+                            Rect(left, top, right, bottom)
+                        }
+                },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Empty glyph list: the icon is drawn without the number inside
+        BatteryLayout(
+            attribution = viewModel.attribution,
+            levelProvider = { viewModel.level },
+            isFullProvider = { viewModel.isFull },
+            glyphsProvider = { emptyList() },
+            colorsProvider = colorProvider,
+            modifier = Modifier,
+            contentDescription = viewModel.contentDescription.load() ?: "",
+        )
+
+        val baseStyle = BatteryViewModel.getStatusBarBatteryTextStyle(context)
+        val fontScale = baseStyle.fontSize.value / 14f
+        val textStyle =
+            baseStyle.copy(
+                fontSize = (12 * fontScale).sp,
+                lineHeight = (13 * fontScale).sp,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle =
+                    LineHeightStyle(
+                        alignment = LineHeightStyle.Alignment.Center,
+                        trim = LineHeightStyle.Trim.Both,
+                    ),
+            )
+        Text(
+            text = "${viewModel.level ?: 0}%",
+            color = colorProvider().fill,
+            style = textStyle,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+    }
 }
 
 @Composable

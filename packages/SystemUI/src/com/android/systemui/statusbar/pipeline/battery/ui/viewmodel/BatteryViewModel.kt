@@ -55,6 +55,10 @@ sealed class BatteryViewModel(
 
     val isFull by interactor.isFull.hydratedStateOf(initialValue = false)
 
+    /** True when the percent should be drawn beside the battery icon instead of inside it */
+    val isPercentBeside: Boolean by
+        interactor.isPercentBeside.hydratedStateOf(initialValue = false)
+
     val isCharging: Boolean by interactor.isCharging.hydratedStateOf(initialValue = false)
 
     /** A [List<BatteryGlyph>] representation of the current [level] */
