@@ -39,7 +39,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-private val DefaultReactiveLevels = floatArrayOf(0.22f, 0.45f, 0.34f, 0.56f)
+private val DefaultReactiveLevels = floatArrayOf(0.30f, 0.45f, 0.60f, 0.45f, 0.30f)
+private val BarEnvelope = floatArrayOf(0.55f, 0.80f, 1.0f, 0.80f, 0.55f)
 
 @Composable
 fun AudioReactiveBars(
@@ -47,9 +48,10 @@ fun AudioReactiveBars(
     color: Color,
     modifier: Modifier = Modifier,
     barWidth: Dp = 2.dp,
-    maxBarHeight: Dp = 11.dp,
-    spacing: Dp = 1.5.dp,
+    maxBarHeight: Dp = 14.dp,
+    spacing: Dp = 2.dp,
     startPadding: Dp = 0.dp,
+    barAlignment: Alignment = Alignment.BottomCenter,
 ) {
     val levels = remember {
         mutableStateListOf(
@@ -57,6 +59,7 @@ fun AudioReactiveBars(
             DefaultReactiveLevels[1],
             DefaultReactiveLevels[2],
             DefaultReactiveLevels[3],
+            DefaultReactiveLevels[4],
         )
     }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
@@ -77,15 +80,14 @@ fun AudioReactiveBars(
                         val safeWaveform = waveform ?: return
                         if (safeWaveform.isEmpty()) return
 
-                        val quarter = safeWaveform.size / 4
-                        val secondQuarter = quarter * 2
-                        val thirdQuarter = quarter * 3
+                        val fifth = safeWaveform.size / 5
                         val newLevels =
                             floatArrayOf(
-                                safeWaveform.windowEnergy(0, quarter),
-                                safeWaveform.windowEnergy(quarter, secondQuarter),
-                                safeWaveform.windowEnergy(secondQuarter, thirdQuarter),
-                                safeWaveform.windowEnergy(thirdQuarter, safeWaveform.size),
+                                safeWaveform.windowEnergy(0, fifth),
+                                safeWaveform.windowEnergy(fifth, fifth * 2),
+                                safeWaveform.windowEnergy(fifth * 2, fifth * 3),
+                                safeWaveform.windowEnergy(fifth * 3, fifth * 4),
+                                safeWaveform.windowEnergy(fifth * 4, safeWaveform.size),
                             )
 
                         mainHandler.post {
@@ -137,12 +139,17 @@ fun AudioReactiveBars(
         repeat(levels.size) { index ->
             Box(
                 modifier = Modifier.size(width = barWidth, height = maxBarHeight),
-                contentAlignment = Alignment.BottomCenter,
+                contentAlignment = barAlignment,
             ) {
                 Box(
                     modifier =
-                        Modifier.size(width = barWidth, height = maxBarHeight * levels[index])
-                            .clip(RoundedCornerShape(8.dp))
+                        Modifier.size(
+                                width = barWidth,
+                                height =
+                                    maxBarHeight *
+                                        (levels[index] * BarEnvelope[index]).coerceIn(0.2f, 1f),
+                            )
+                            .clip(RoundedCornerShape(50))
                             .background(color)
                 )
             }

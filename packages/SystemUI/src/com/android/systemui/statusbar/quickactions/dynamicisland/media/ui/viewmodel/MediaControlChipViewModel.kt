@@ -16,9 +16,11 @@
 
 package com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.viewmodel
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.Hydrator
 import com.android.systemui.statusbar.quickactions.dynamicisland.media.domain.interactor.MediaControlChipInteractor
@@ -27,13 +29,13 @@ import com.android.systemui.statusbar.quickactions.popups.ui.model.ChipIcon
 import com.android.systemui.statusbar.quickactions.popups.ui.model.ColorsModel
 import com.android.systemui.statusbar.quickactions.popups.ui.model.HoverBehavior
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipId
-import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupContentModel
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipModel
+import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupContentModel
 import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.DynamicIslandChipViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.map
 import java.util.Locale
+import kotlinx.coroutines.flow.map
 
 /**
  * [DynamicIslandChipViewModel] for a media control chip in the status bar. This view model is
@@ -43,13 +45,11 @@ import java.util.Locale
 class MediaControlChipViewModel
 @AssistedInject
 constructor(
+    @Application private val context: Context,
     mediaControlChipInteractor: MediaControlChipInteractor,
 ) : DynamicIslandChipViewModel, ExclusiveActivatable() {
     private val hydrator: Hydrator = Hydrator("MediaControlChipViewModel.hydrator")
-    /**
-     * A snapshot [State] of the current [PopupChipModel]. This emits a new [PopupChipModel]
-     * whenever the underlying [MediaControlChipModel] changes.
-     */
+
     override val chip: PopupChipModel by
         hydrator.hydratedStateOf(
             traceName = "chip",

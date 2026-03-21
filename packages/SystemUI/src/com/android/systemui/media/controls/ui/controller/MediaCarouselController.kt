@@ -72,6 +72,7 @@ import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceI
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.statusbar.quickactions.media.domain.interactor.MediaControlChipInteractor
+import com.android.systemui.statusbar.quickactions.dynamicisland.media.domain.interactor.MediaControlChipInteractor as DynamicIslandMediaControlChipInteractor
 import com.android.systemui.util.Utils
 import com.android.systemui.util.animation.UniqueObjectHostView
 import com.android.systemui.util.animation.requiresRemeasuring
@@ -134,6 +135,7 @@ constructor(
     private val globalSettings: GlobalSettings,
     private val secureSettings: SecureSettings,
     private val mediaControlChipInteractor: MediaControlChipInteractor,
+    private val dynamicIslandMediaChipInteractor: DynamicIslandMediaControlChipInteractor,
     private val secureLockDeviceInteractor: Lazy<SecureLockDeviceInteractor>,
     @Background private val bgScope: CoroutineScope,
 ) : Dumpable {
@@ -600,9 +602,9 @@ constructor(
             }
         }
         mediaCarouselScrollHandler.onPlayersChanged()
-        mediaControlChipInteractor.updateMediaControlChipModelLegacy(
-            MediaPlayerData.getFirstActiveMediaData()
-        )
+        val activeMedia = MediaPlayerData.getFirstActiveMediaData()
+        mediaControlChipInteractor.updateMediaControlChipModelLegacy(activeMedia)
+        dynamicIslandMediaChipInteractor.updateMediaControlChipModelLegacy(activeMedia)
         MediaPlayerData.updateVisibleMediaPlayers()
         if (isRtl && mediaContent.childCount > 0) {
             // In RTL, Scroll to the first player as it is the rightmost player in media carousel.
@@ -641,6 +643,9 @@ constructor(
                         mediaControlChipInteractor.updateMediaControlChipModelLegacy(
                             MediaPlayerData.getFirstActiveMediaData()
                         )
+                        dynamicIslandMediaChipInteractor.updateMediaControlChipModelLegacy(
+                            MediaPlayerData.getFirstActiveMediaData()
+                        )
                         mediaFrame.requiresRemeasuring = true
                         onUiExecutionEnd.run()
                     }
@@ -650,6 +655,9 @@ constructor(
                 updatePageIndicator()
                 mediaCarouselScrollHandler.onPlayersChanged()
                 mediaControlChipInteractor.updateMediaControlChipModelLegacy(
+                    MediaPlayerData.getFirstActiveMediaData()
+                )
+                dynamicIslandMediaChipInteractor.updateMediaControlChipModelLegacy(
                     MediaPlayerData.getFirstActiveMediaData()
                 )
                 mediaFrame.requiresRemeasuring = true
@@ -707,6 +715,9 @@ constructor(
             removed.onDestroy()
             mediaCarouselScrollHandler.onPlayersChanged()
             mediaControlChipInteractor.updateMediaControlChipModelLegacy(
+                MediaPlayerData.getFirstActiveMediaData()
+            )
+            dynamicIslandMediaChipInteractor.updateMediaControlChipModelLegacy(
                 MediaPlayerData.getFirstActiveMediaData()
             )
             updatePageIndicator()

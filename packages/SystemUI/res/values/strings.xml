@@ -5082,17 +5082,18 @@
 
     <!-- Title of the expanded Quick Settings connectivity folder [CHAR LIMIT=30] -->
     <string name="quick_settings_connectivity_folder_title">Connectivity</string>
-    <string name="dynamic_island_action_lap">Lap</string>
-    <string name="dynamic_island_action_resume">Resume</string>
-    <string name="dynamic_island_action_snooze">Snooze</string>
-    <string name="dynamic_island_action_stop">Stop</string>
-    <string name="dynamic_island_alarm_active_title">Alarm</string>
-    <string name="dynamic_island_alarm_title">Next alarm</string>
     <string name="dynamic_island_flashlight_enabled">Enabled</string>
     <string name="dynamic_island_flashlight_short">ON</string>
-    <string name="dynamic_island_open_clock_action">Open clock</string>
-    <string name="dynamic_island_screen_record_active">Recording is active</string>
-    <string name="dynamic_island_screen_record_countdown">Starts in %1$ss</string>
-    <string name="dynamic_island_screen_record_short">REC</string>
-    <string name="dynamic_island_stopwatch_title">Stopwatch</string>
+    <string name="dynamic_island_battery_charging">Charging</string>
+    <string name="dynamic_island_battery_fast_charging">Fast charging</string>
+    <string name="dynamic_island_battery_wireless_charging">Wireless charging</string>
+    <string name="dynamic_island_battery_low">Low battery</string>
+    <string name="dynamic_island_battery_saver_active">Battery Saver active</string>
+    <string name="dynamic_island_open_battery_action">Battery settings</string>
+    <string name="dynamic_island_battery_turbo_charging">Turbo Charging</string>
+    <string name="dynamic_island_bluetooth_connected">Connected</string>
+    <string name="dynamic_island_bluetooth_short">BT</string>
+    <string name="dynamic_island_bluetooth_disconnect">Disconnect</string>
+    <string name="dynamic_island_open_bluetooth_action">Bluetooth settings</string>
+
 </resources>

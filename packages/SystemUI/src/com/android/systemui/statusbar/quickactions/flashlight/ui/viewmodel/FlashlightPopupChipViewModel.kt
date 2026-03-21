@@ -1,19 +1,3 @@
-/*
- * Copyright (C) 2026 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package com.android.systemui.statusbar.quickactions.flashlight.ui.viewmodel
 
 import android.content.Context
@@ -25,6 +9,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.Hydrator
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.policy.FlashlightController
 import com.android.systemui.statusbar.quickactions.flashlight.shared.model.FlashlightPopupModel
 import com.android.systemui.statusbar.quickactions.popups.shared.DynamicIslandFeatureSettings.FLASHLIGHT
 import com.android.systemui.statusbar.quickactions.popups.shared.DynamicIslandFeatureSettings.observeDynamicIslandFeatureEnabled
@@ -34,12 +19,12 @@ import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipId
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipModel
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupContentModel
 import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.DynamicIslandChipViewModel
-import com.android.systemui.statusbar.policy.FlashlightController
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /** ViewModel backing the flashlight page inside the dynamic island. */
@@ -67,9 +52,9 @@ constructor(
                                     trySend(readFlashlightState())
                                 }
 
-                                // Android 17 added this callback; brightness does not change
-                                // whether the chip is shown.
-                                override fun onFlashlightStrengthChanged(level: Int) = Unit
+                                override fun onFlashlightStrengthChanged(level: Int) {
+                                    trySend(readFlashlightState())
+                                }
 
                                 override fun onFlashlightAvailabilityChanged(available: Boolean) {
                                     trySend(readFlashlightState())
@@ -97,14 +82,36 @@ constructor(
             return PopupChipModel.Hidden(PopupChipId.Flashlight)
         }
 
+        val supportsStrength = state.supportsStrength && state.maxLevel > 1
+        val levelPercent =
+            if (supportsStrength) {
+                ((state.currentLevel.toFloat() / state.maxLevel.toFloat()) * 100f)
+                    .roundToInt()
+                    .coerceIn(1, 100)
+            } else {
+                null
+            }
+
         val model =
             FlashlightPopupModel(
-                levelPercent = null,
+                levelPercent = levelPercent,
+                currentLevel = state.currentLevel,
+                maxLevel = state.maxLevel,
+                onSetStrengthLevel =
+                    if (supportsStrength) {
+                        { newLevel -> flashlightController.setFlashlightStrengthLevel(newLevel) }
+                    } else {
+                        null
+                    },
                 turnOff = { flashlightController.setFlashlight(false) },
             )
 
         val contentDescription =
             ContentDescription.Resource(R.string.quick_settings_flashlight_label)
+
+        val rightChipText =
+            levelPercent?.let { "$it%" }
+                ?: context.getString(R.string.dynamic_island_flashlight_short)
 
         return PopupChipModel.Shown(
             chipId = PopupChipId.Flashlight,
@@ -118,7 +125,7 @@ constructor(
                             ),
                     )
                 ),
-            chipText = context.getString(R.string.dynamic_island_flashlight_short),
+            chipText = rightChipText,
             colors = ColorsModel.DynamicIsland,
             contentDescription = contentDescription.loadContentDescription(context),
             popupContent = PopupContentModel.Flashlight(model),
@@ -130,6 +137,9 @@ constructor(
             hasFlashlight = flashlightController.hasFlashlight(),
             isAvailable = flashlightController.isAvailable(),
             isEnabled = flashlightController.isEnabled(),
+            supportsStrength = flashlightController.isStrengthControlSupported(),
+            currentLevel = flashlightController.currentLevel,
+            maxLevel = flashlightController.maxLevel,
         )
     }
 
@@ -143,4 +153,7 @@ private data class FlashlightState(
     val hasFlashlight: Boolean,
     val isAvailable: Boolean,
     val isEnabled: Boolean,
+    val supportsStrength: Boolean,
+    val currentLevel: Int,
+    val maxLevel: Int,
 )

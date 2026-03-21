@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.android.systemui.statusbar.quickactions.popups.shared.model.PopupActionModel
+import android.view.HapticFeedbackConstants
+import androidx.compose.ui.platform.LocalView
 
 @Composable
 fun PopupActionChips(
@@ -40,15 +42,16 @@ fun PopupActionChips(
         return
     }
 
+    val view = LocalView.current
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         actions.forEach { action ->
             val backgroundColor =
-                if (action.emphasized) accent else Color.White.copy(alpha = 0.11f)
+                if (action.emphasized) accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
             val contentColor =
-                if (action.emphasized) MaterialTheme.colorScheme.onPrimary else Color.White
+                if (action.emphasized) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
 
             Text(
                 text = action.label,
@@ -59,7 +62,7 @@ fun PopupActionChips(
                             color = backgroundColor,
                             shape = RoundedCornerShape(22.dp),
                         )
-                        .clickable(onClick = action.onClick)
+                        .clickable { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); action.onClick() }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }

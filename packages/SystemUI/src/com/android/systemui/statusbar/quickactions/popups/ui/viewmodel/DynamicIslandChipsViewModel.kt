@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      http://apache.org
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,15 +28,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.statusbar.quickactions.alarm.ui.viewmodel.AlarmPopupChipViewModel
+import com.android.systemui.statusbar.policy.KeyguardStateController
+import com.android.systemui.statusbar.quickactions.battery.ui.viewmodel.BatteryPopupChipViewModel
+import com.android.systemui.statusbar.quickactions.bluetooth.ui.viewmodel.BluetoothPopupChipViewModel
+import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.viewmodel.MediaControlChipViewModel
 import com.android.systemui.statusbar.quickactions.flashlight.ui.viewmodel.FlashlightPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.livescore.ui.viewmodel.LiveScorePopupChipViewModel
-import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.viewmodel.MediaControlChipViewModel
 import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipId
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipModel
-import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.ScreenRecordPopupChipViewModel
-import com.android.systemui.statusbar.quickactions.stopwatch.ui.viewmodel.StopwatchPopupChipViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.awaitCancellation
@@ -52,20 +52,30 @@ class DynamicIslandChipsViewModel
 constructor(
     @Application private val context: Context,
     mediaControlChipFactory: MediaControlChipViewModel.Factory,
-    screenRecordChipFactory: ScreenRecordPopupChipViewModel.Factory,
     liveScoreChipFactory: LiveScorePopupChipViewModel.Factory,
     flashlightChipFactory: FlashlightPopupChipViewModel.Factory,
-    stopwatchChipFactory: StopwatchPopupChipViewModel.Factory,
-    alarmChipFactory: AlarmPopupChipViewModel.Factory,
+    batteryChipFactory: BatteryPopupChipViewModel.Factory,
+    bluetoothChipFactory: BluetoothPopupChipViewModel.Factory,
+    private val keyguardStateController: KeyguardStateController,
 ) : ExclusiveActivatable() {
 
     private val mediaControlChip by lazy { mediaControlChipFactory.create() }
-    private val screenRecordChip by lazy { screenRecordChipFactory.create() }
     private val liveScoreChip by lazy { liveScoreChipFactory.create() }
     private val flashlightChip by lazy { flashlightChipFactory.create() }
-    private val stopwatchChip by lazy { stopwatchChipFactory.create() }
-    private val alarmChip by lazy { alarmChipFactory.create() }
+    private val batteryChip by lazy { batteryChipFactory.create() }
+    private val bluetoothChip by lazy { bluetoothChipFactory.create() }
     private var isDynamicIslandEnabled by mutableStateOf(readDynamicIslandEnabled())
+    private var isKeyguardShowing by mutableStateOf(keyguardStateController.isShowing)
+    private val keyguardCallback =
+        object : KeyguardStateController.Callback {
+            override fun onKeyguardShowingChanged() {
+                val showing = keyguardStateController.isShowing
+                isKeyguardShowing = showing
+                if (showing) {
+                    currentShownPopupChipId = null
+                }
+            }
+        }
     private val dynamicIslandObserver =
         object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
@@ -82,16 +92,16 @@ constructor(
     private val incomingPopupChipBundle: PopupChipBundle by derivedStateOf {
         PopupChipBundle(
             media = mediaControlChip.chip,
-            screenRecord = screenRecordChip.chip,
             liveScore = liveScoreChip.chip,
             flashlight = flashlightChip.chip,
-            stopwatch = stopwatchChip.chip,
-            alarm = alarmChip.chip,
+            battery = batteryChip.chip,
+            bluetooth = bluetoothChip.chip,
         )
     }
 
     val shownPopupChips: List<PopupChipModel.Shown> by derivedStateOf {
-        if (!isDynamicIslandEnabled) {
+        if (!isDynamicIslandEnabled || isKeyguardShowing) {
+            currentShownPopupChipId = null
             return@derivedStateOf emptyList()
         }
 
@@ -99,26 +109,31 @@ constructor(
         val candidateChips =
             if (StatusBarPopupChips.isEnabled) {
                 listOfNotNull(
+                    bundle.battery,
                     bundle.media,
-                    bundle.screenRecord,
+                    bundle.bluetooth,
                     bundle.liveScore,
-                    bundle.stopwatch,
-                    bundle.alarm,
                     bundle.flashlight,
                 )
             } else {
                 // Keep media ticker available even when popup chips modernization is disabled.
                 listOfNotNull(
+                    bundle.battery,
                     bundle.media,
-                    bundle.screenRecord,
+                    bundle.bluetooth,
                     bundle.liveScore,
-                    bundle.stopwatch,
-                    bundle.alarm,
                     bundle.flashlight,
                 )
             }
 
-        candidateChips.filterIsInstance<PopupChipModel.Shown>().map { chip ->
+        val visibleChips = candidateChips.filterIsInstance<PopupChipModel.Shown>()
+        if (currentShownPopupChipId != null &&
+            visibleChips.none { it.chipId == currentShownPopupChipId }
+        ) {
+            currentShownPopupChipId = null
+        }
+
+        visibleChips.map { chip ->
             chip.copy(
                 isPopupShown = chip.chipId == currentShownPopupChipId,
                 showPopup = { currentShownPopupChipId = chip.chipId },
@@ -138,15 +153,20 @@ constructor(
                 UserHandle.USER_ALL,
             )
             dynamicIslandObserver.onChange(false)
+            isKeyguardShowing = keyguardStateController.isShowing
+            if (isKeyguardShowing) {
+                currentShownPopupChipId = null
+            }
+            keyguardStateController.addCallback(keyguardCallback)
             launch { mediaControlChip.activate() }
-            launch { screenRecordChip.activate() }
             launch { liveScoreChip.activate() }
             launch { flashlightChip.activate() }
-            launch { stopwatchChip.activate() }
-            launch { alarmChip.activate() }
+            launch { batteryChip.activate() }
+            launch { bluetoothChip.activate() }
             try {
                 awaitCancellation()
             } finally {
+                keyguardStateController.removeCallback(keyguardCallback)
                 context.contentResolver.unregisterContentObserver(dynamicIslandObserver)
             }
         }
@@ -154,12 +174,10 @@ constructor(
 
     private data class PopupChipBundle(
         val media: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.MediaControl),
-        val screenRecord: PopupChipModel =
-            PopupChipModel.Hidden(chipId = PopupChipId.ScreenRecord),
         val liveScore: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.LiveScore),
         val flashlight: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Flashlight),
-        val stopwatch: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Stopwatch),
-        val alarm: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Alarm),
+        val battery: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Battery),
+        val bluetooth: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Bluetooth),
     )
 
     private fun readDynamicIslandEnabled(): Boolean {

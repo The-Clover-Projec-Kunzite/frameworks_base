@@ -104,7 +104,11 @@ constructor(
         }
 
     private val mediaControlChipModelForScene: Flow<MediaControlState> = snapshotFlow {
-        mediaRepository.currentMedia.firstOrNull { it.isActive }?.toMediaControlState(
+        mediaRepository.currentMedia.firstOrNull {
+            it.isActive &&
+                !it.isResume &&
+                (it.state is MediaSessionState.Playing || it.state is MediaSessionState.Buffering)
+        }?.toMediaControlState(
             context = context,
             activityStarter = activityStarter,
             activityIntentHelper = activityIntentHelper,
@@ -123,8 +127,14 @@ constructor(
 
     fun updateMediaControlChipModelLegacy(mediaData: MediaData?) {
         if (!MediaControlsInComposeFlag.isEnabled) {
+            val activePlayingMedia =
+                mediaData?.takeIf {
+                    it.active &&
+                        !it.resumption &&
+                        (it.isPlaying == true || it.playOrPauseLooksPlaying())
+                }
             mediaControlChipModelLegacy.value =
-                mediaData?.toMediaControlState(
+                activePlayingMedia?.toMediaControlState(
                     context = context,
                     activityStarter = activityStarter,
                     activityIntentHelper = activityIntentHelper,
@@ -160,7 +170,8 @@ constructor(
             isDynamicIslandEnabled,
             mediaControlsEnabled ->
                 if (isEnabled && isDynamicIslandEnabled && mediaControlsEnabled) {
-                    mediaControlState.model?.withPlaybackInfo(playbackInfo)
+                    val resolvedModel = mediaControlState.model?.withPlaybackInfo(playbackInfo)
+                    resolvedModel?.takeIf { it.isPlaying }
                 } else {
                     null
                 }
