@@ -19,5 +19,8 @@ package com.android.systemui.statusbar.quickactions.flashlight.shared.model
 /** Popup content for the flashlight page in the dynamic island. */
 data class FlashlightPopupModel(
     val levelPercent: Int?,
+    val currentLevel: Int = 1,
+    val maxLevel: Int = 1,
+    val onSetStrengthLevel: ((Int) -> Unit)? = null,
     val turnOff: () -> Unit,
 )

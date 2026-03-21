@@ -16,9 +16,8 @@
 
 package com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.compose
 
+import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,24 +27,28 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.systemui.statusbar.quickactions.dynamicisland.media.shared.model.MediaControlChipModel
+import kotlinx.coroutines.delay
 
-private val PopupShape = RoundedCornerShape(34.dp)
+private val PopupShape = RoundedCornerShape(28.dp)
 
 data class LyricLine(val timestampMs: Long, val text: String)
 
@@ -61,20 +64,32 @@ fun LyricsCard(
         if (syncedLyrics.isNullOrBlank()) emptyList() else parseLrc(syncedLyrics)
     }
 
+    var currentPositionMs by remember { mutableLongStateOf(model.positionMs) }
+
+    LaunchedEffect(model.positionMs, model.isPlaying, model.songName) {
+        val basePosition = model.positionMs
+        val startRealtime = SystemClock.elapsedRealtime()
+        currentPositionMs = basePosition
+        while (model.isPlaying) {
+            delay(150L)
+            currentPositionMs = basePosition + (SystemClock.elapsedRealtime() - startRealtime)
+        }
+    }
+
     Surface(
-        color = Color(0xF21A1A1A),
-        contentColor = Color.White,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = PopupShape,
         shadowElevation = 12.dp,
-        modifier = modifier.widthIn(min = 320.dp, max = 400.dp).height(200.dp),
+        modifier = modifier.fillMaxWidth().widthIn(max = 396.dp).padding(horizontal = 10.dp).height(200.dp),
     ) {
         if (lyricLines.isNotEmpty()) {
-            val positionMs = model.positionMs
-            val activeIndex by remember(lyricLines, positionMs) {
+            val activeIndex by remember(lyricLines) {
                 derivedStateOf {
+                    val pos = currentPositionMs
                     var index = -1
                     for (i in lyricLines.indices) {
-                        if (positionMs >= lyricLines[i].timestampMs) {
+                        if (pos >= lyricLines[i].timestampMs) {
                             index = i
                         } else {
                             break
@@ -106,7 +121,7 @@ fun LyricsCard(
 
                     Text(
                         text = line.text,
-                        color = Color.White,
+                        color = LocalContentColor.current,
                         fontSize = (16.sp * scale),
                         fontWeight = fontWeight,
                         textAlign = TextAlign.Center,
@@ -126,7 +141,7 @@ fun LyricsCard(
                 item {
                     Text(
                         text = plainLyrics,
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = LocalContentColor.current.copy(alpha = 0.8f),
                         fontSize = 15.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()

@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      http://apache.org
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -41,18 +41,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.quickactions.alarm.ui.compose.AlarmPopup
 import com.android.systemui.statusbar.quickactions.av.ui.compose.AvControlsChipPopup
+import com.android.systemui.statusbar.quickactions.battery.ui.compose.BatteryPopup
+import com.android.systemui.statusbar.quickactions.bluetooth.ui.compose.BluetoothPopup
+import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.compose.LyricsCard
+import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.compose.MediaControlPopup
 import com.android.systemui.statusbar.quickactions.flashlight.ui.compose.FlashlightPopup
 import com.android.systemui.statusbar.quickactions.livescore.ui.compose.LiveScorePopup
-import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.compose.MediaControlPopup
-import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.compose.LyricsCard
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipId
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipModel
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupContentModel
-import com.android.systemui.statusbar.quickactions.screenrecord.ui.compose.ScreenRecordPopup
 import com.android.systemui.statusbar.quickactions.sharescreen.ui.compose.ShareScreenPrivacyIndicatorPopup
-import com.android.systemui.statusbar.quickactions.stopwatch.ui.compose.StopwatchPopup
 
 /**
  * Displays a popup in the status bar area. The offset is calculated to draw the popup below the
@@ -126,11 +125,22 @@ fun StatusBarPopup(
                             MediaControlPopup(model = model)
                         }
                     }
-                    is PopupContentModel.ScreenRecord -> ScreenRecordPopup(model = popupContent.model)
                     is PopupContentModel.LiveScore -> LiveScorePopup(model = popupContent.model)
-                    is PopupContentModel.Flashlight -> FlashlightPopup(model = popupContent.model)
-                    is PopupContentModel.Stopwatch -> StopwatchPopup(model = popupContent.model)
-                    is PopupContentModel.Alarm -> AlarmPopup(model = popupContent.model)
+                    is PopupContentModel.Flashlight ->
+                        FlashlightPopup(
+                            model = popupContent.model,
+                            onDismiss = viewModel.hidePopup,
+                        )
+                    is PopupContentModel.Battery ->
+                        BatteryPopup(
+                            model = popupContent.model,
+                            onDismiss = viewModel.hidePopup,
+                        )
+                    is PopupContentModel.Bluetooth ->
+                        BluetoothPopup(
+                            model = popupContent.model,
+                            onDismiss = viewModel.hidePopup,
+                        )
                     PopupContentModel.None -> Unit
                 }
             }

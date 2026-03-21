@@ -21,6 +21,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.model.MediaDataModel
+import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.media.remedia.data.repository.MediaRepositoryImpl
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.res.R
@@ -53,7 +54,9 @@ constructor(
     private val isEnabled = MutableStateFlow(false)
 
     private val mediaControlChipModelForScene: Flow<MediaControlChipModel?> = snapshotFlow {
-        mediaRepository.currentMedia.firstOrNull { it.isActive }?.toMediaControlChipModel()
+        mediaRepository.currentMedia.firstOrNull {
+            it.isActive && !it.isResume && it.state is MediaSessionState.Playing
+        }?.toMediaControlChipModel()
     }
 
     /**
@@ -65,7 +68,10 @@ constructor(
 
     fun updateMediaControlChipModelLegacy(mediaData: MediaData?) {
         if (!MediaControlsInComposeFlag.isEnabled) {
-            mediaControlChipModelLegacy.value = mediaData?.toMediaControlChipModel()
+            mediaControlChipModelLegacy.value =
+                mediaData
+                    ?.takeIf { it.active && !it.resumption && it.isPlaying == true }
+                    ?.toMediaControlChipModel()
         }
     }
 
