@@ -191,10 +191,10 @@ public final class PixelDeviceRepository {
             ));
 
     // The one device Play Integrity spoofing targets by default (and the only one
-    // marked as recommended). The Pixel 6a canary print is reported to keep
-    // RCS working, unlike the flagship canary prints. This is deliberately separate
-    // from GENERATION_ORDER, which still drives the Pixel props spoof for other apps.
-    public static final String PIF_DEFAULT_CODENAME = "bluejay";
+    // marked as recommended). The Pixel 11 Pro beta print is the one reported to
+    // pass at the moment. This is deliberately separate from GENERATION_ORDER,
+    // which still drives the Pixel props spoof for other apps.
+    public static final String PIF_DEFAULT_CODENAME = "grizzly";
 
     /** DEVICE_INITIAL_SDK_INT used when a device's launch SDK isn't known. */
     public static final String DEFAULT_INITIAL_SDK = "32";
@@ -287,7 +287,7 @@ public final class PixelDeviceRepository {
     }
 
     /**
-     * Returns the codename Play Integrity spoofing should use: the Pixel 6a when it
+     * Returns the codename Play Integrity spoofing should use: the Pixel 11 Pro when it
      * is in [available], otherwise the newest ranked phone per GENERATION_ORDER.
      */
     public static String getDefaultPifCodename(List<PixelProfile> available) {
