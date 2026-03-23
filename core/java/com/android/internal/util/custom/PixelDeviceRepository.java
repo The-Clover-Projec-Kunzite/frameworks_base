@@ -30,6 +30,14 @@ public final class PixelDeviceRepository {
     public static final String CACHE_KEY = "pi_pixel_device_cache";
     public static final String STABLE_CACHE_KEY = "pi_pixel_stable_device_cache";
     private static final int CACHE_VERSION = 2;
+    /** Settings.Secure: requested channel, "beta" (default) or "canary". */
+    public static final String CHANNEL_KEY = "pi_pif_channel";
+    public static final String CHANNEL_BETA = "beta";
+    public static final String CHANNEL_CANARY = "canary";
+    /** Channel that produced the current cache. */
+    private static final String CACHE_CHANNEL_KEY = "pi_pixel_cache_channel";
+    // Betas ship every ~2 weeks, so a monthly cache is too slow.
+    private static final long BETA_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
     private static final String GOOGLE_URL = "https://developer.android.com";
     private static final String FACTORY_IMAGES_URL = "https://developers.google.com/android/images";
 
@@ -394,24 +402,52 @@ public final class PixelDeviceRepository {
             // Canary profiles turn over roughly once a month; re-fetching within the
             // same calendar month just re-downloads the same builds. Only treat the
             // cache as stale once the wall-clock month has actually rolled over.
-            boolean stale = cached.isEmpty() || !isSameMonth(fetchedAt, System.currentTimeMillis());
+            String channel = getChannel(context);
+            boolean beta = CHANNEL_BETA.equals(channel);
+            String cachedChannel = Settings.Secure.getString(
+                    context.getContentResolver(), CACHE_CHANNEL_KEY);
+            long now = System.currentTimeMillis();
+            boolean stale = cached.isEmpty()
+                    || !channel.equals(cachedChannel)
+                    || (beta ? now - fetchedAt > BETA_MAX_AGE_MS
+                             : !isSameMonth(fetchedAt, now));
 
             if (!forceRefresh && !stale) return cached;
 
             List<PixelProfile> fresh = Collections.emptyList();
-            try {
-                fresh = fetchFromNetwork();
-            } catch (Exception e) {
-                Log.w(TAG, "Network fetch failed: " + e.getMessage());
+            String freshChannel = channel;
+            if (beta) {
+                try {
+                    fresh = fetchBetaFromNetwork();
+                } catch (Exception e) {
+                    Log.w(TAG, "Beta fetch failed: " + e.getMessage());
+                }
+            }
+            if (fresh.isEmpty()) {
+                // Canary channel, or beta unavailable. Recording "canary" makes
+                // the next access try beta again.
+                freshChannel = CHANNEL_CANARY;
+                try {
+                    fresh = fetchFromNetwork();
+                } catch (Exception e) {
+                    Log.w(TAG, "Network fetch failed: " + e.getMessage());
+                }
             }
 
             if (!fresh.isEmpty()) {
                 writeCache(context, fresh);
+                Settings.Secure.putString(
+                        context.getContentResolver(), CACHE_CHANNEL_KEY, freshChannel);
                 return fresh;
             } else {
                 return cached.isEmpty() ? FALLBACK_PROFILES : cached;
             }
         }
+    }
+
+    public static String getChannel(Context context) {
+        String c = Settings.Secure.getString(context.getContentResolver(), CHANNEL_KEY);
+        return CHANNEL_CANARY.equals(c) ? CHANNEL_CANARY : CHANNEL_BETA;
     }
 
     public static List<PixelProfile> getProfiles(Context context) {
@@ -628,6 +664,89 @@ public final class PixelDeviceRepository {
         } catch (Exception e) {
             Log.w(TAG, "Cache write failed: " + e.getMessage());
         }
+    }
+
+    /**
+     * Beta channel: collects the newest version's beta OTA links and reads the
+     * real fingerprint from the metadata at the start of each zip.
+     */
+    private static List<PixelProfile> fetchBetaFromNetwork() throws Exception {
+        String versionsHtml = readUrl(GOOGLE_URL + "/about/versions");
+        java.util.regex.Matcher vm = java.util.regex.Pattern
+                .compile("/about/versions/(\\d+)").matcher(versionsHtml);
+        int max = 0;
+        while (vm.find()) max = Math.max(max, Integer.parseInt(vm.group(1)));
+        if (max == 0) return Collections.emptyList();
+
+        // max+1 covers a version not yet linked from the index.
+        for (int version = max + 1; version >= max - 1; version--) {
+            try {
+                String base = "/about/versions/" + version;
+                String versionHtml = readUrl(GOOGLE_URL + base);
+
+                // Use the highest QPR of this version if any, otherwise its main page.
+                java.util.regex.Matcher qm = java.util.regex.Pattern
+                        .compile(base + "/qpr(\\d+)/download-ota").matcher(versionHtml);
+                int qpr = 0;
+                while (qm.find()) qpr = Math.max(qpr, Integer.parseInt(qm.group(1)));
+                String path = base + (qpr > 0 ? "/qpr" + qpr : "") + "/download-ota";
+
+                List<PixelProfile> profiles = parseBetaPage(readUrl(GOOGLE_URL + path));
+                if (!profiles.isEmpty()) return profiles;
+            } catch (Exception e) {
+                Log.w(TAG, "No beta for Android " + version + ": " + e.getMessage());
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    private static List<PixelProfile> parseBetaPage(String html) {
+        Map<String, String> names = new HashMap<>();
+        java.util.regex.Matcher rm = java.util.regex.Pattern.compile(
+                "<tr id=\"([^\"]+)\">\\s*<td[^>]*>([^<]+)</td>").matcher(html);
+        while (rm.find()) names.put(rm.group(1).trim(), rm.group(2).trim());
+
+        Map<String, String> otaUrls = new HashMap<>();
+        java.util.regex.Matcher um = java.util.regex.Pattern.compile(
+                "https://dl\\.google\\.com/[^\"'\\s<>]+/([a-z0-9]+)_beta-ota-[^\"'\\s<>/]+\\.zip")
+                .matcher(html);
+        while (um.find()) otaUrls.put(um.group(1), um.group());
+
+        // Newest first, so trimming the cache drops the oldest devices.
+        List<String> devices = new ArrayList<>(otaUrls.keySet());
+        Collections.sort(devices, (a, b) -> Integer.compare(pickerRank(a), pickerRank(b)));
+
+        long now = System.currentTimeMillis();
+        List<PixelProfile> profiles = new ArrayList<>();
+        for (String device : devices) {
+            try {
+                String head = fetchPartialUrl(otaUrls.get(device), 64 * 1024);
+                String fingerprint = metadataValue(head, "post-build");
+                if (!isValidFingerprint(fingerprint)) continue;
+                String buildId = fingerprint.split("/")[3];
+                String patch = metadataValue(head, "post-security-patch-level");
+                if (patch == null) patch = securityPatchFromBuildId(buildId);
+                if (patch == null) continue;
+                String model = names.getOrDefault(device,
+                        DEVICE_MODEL_MAP.getOrDefault(device, "Unknown Pixel (" + device + ")"));
+                profiles.add(new PixelProfile(device, model, "google", device,
+                        device + "_beta", fingerprint, buildId, patch, now));
+            } catch (Exception e) {
+                Log.w(TAG, "Beta metadata failed for " + device + ": " + e.getMessage());
+            }
+        }
+        return profiles;
+    }
+
+    private static int pickerRank(String device) {
+        int i = PICKER_ORDER.indexOf(device);
+        return i < 0 ? PICKER_ORDER.size() : i;
+    }
+
+    private static String metadataValue(String data, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(?m)^" + key + "=([!-~]+)").matcher(data);
+        return m.find() ? m.group(1) : null;
     }
 
     private static List<PixelProfile> fetchFromNetwork() throws Exception {
