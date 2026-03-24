@@ -7544,6 +7544,9 @@ public final class Settings {
         /** @hide */
         public static final String STATUS_BAR_DYNAMIC_ISLAND_VPN = "status_bar_dynamic_island_vpn";
 
+        /** @hide */
+        public static final String STATUS_BAR_DYNAMIC_ISLAND_HOTSPOT = "status_bar_dynamic_island_hotspot";
+
         /**
          * @hide
          */

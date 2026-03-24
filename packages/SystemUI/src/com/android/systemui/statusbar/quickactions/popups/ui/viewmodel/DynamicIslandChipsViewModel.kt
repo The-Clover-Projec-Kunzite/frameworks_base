@@ -31,6 +31,7 @@ import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.statusbar.quickactions.battery.ui.viewmodel.BatteryPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.bluetooth.ui.viewmodel.BluetoothPopupChipViewModel
+import com.android.systemui.statusbar.quickactions.hotspot.ui.viewmodel.HotspotPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.vpn.ui.viewmodel.VpnPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.viewmodel.MediaControlChipViewModel
 import com.android.systemui.statusbar.quickactions.flashlight.ui.viewmodel.FlashlightPopupChipViewModel
@@ -58,6 +59,7 @@ constructor(
     batteryChipFactory: BatteryPopupChipViewModel.Factory,
     bluetoothChipFactory: BluetoothPopupChipViewModel.Factory,
     vpnChipFactory: VpnPopupChipViewModel.Factory,
+    hotspotChipFactory: HotspotPopupChipViewModel.Factory,
     private val keyguardStateController: KeyguardStateController,
 ) : ExclusiveActivatable() {
 
@@ -67,6 +69,7 @@ constructor(
     private val batteryChip by lazy { batteryChipFactory.create() }
     private val bluetoothChip by lazy { bluetoothChipFactory.create() }
     private val vpnChip by lazy { vpnChipFactory.create() }
+    private val hotspotChip by lazy { hotspotChipFactory.create() }
     private var isDynamicIslandEnabled by mutableStateOf(readDynamicIslandEnabled())
     private var isKeyguardShowing by mutableStateOf(keyguardStateController.isShowing)
     private val keyguardCallback =
@@ -100,6 +103,7 @@ constructor(
             battery = batteryChip.chip,
             bluetooth = bluetoothChip.chip,
             vpn = vpnChip.chip,
+            hotspot = hotspotChip.chip,
         )
     }
 
@@ -117,6 +121,7 @@ constructor(
                     bundle.media,
                     bundle.bluetooth,
                     bundle.vpn,
+                    bundle.hotspot,
                     bundle.liveScore,
                     bundle.flashlight,
                 )
@@ -127,6 +132,7 @@ constructor(
                     bundle.media,
                     bundle.bluetooth,
                     bundle.vpn,
+                    bundle.hotspot,
                     bundle.liveScore,
                     bundle.flashlight,
                 )
@@ -170,6 +176,7 @@ constructor(
             launch { batteryChip.activate() }
             launch { bluetoothChip.activate() }
             launch { vpnChip.activate() }
+            launch { hotspotChip.activate() }
             try {
                 awaitCancellation()
             } finally {
@@ -186,6 +193,7 @@ constructor(
         val battery: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Battery),
         val bluetooth: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Bluetooth),
         val vpn: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Vpn),
+        val hotspot: PopupChipModel = PopupChipModel.Hidden(chipId = PopupChipId.Hotspot),
     )
 
     private fun readDynamicIslandEnabled(): Boolean {

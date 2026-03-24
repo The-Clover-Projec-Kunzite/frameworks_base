@@ -5099,6 +5099,12 @@
     <string name="dynamic_island_vpn_short">VPN</string>
     <string name="dynamic_island_vpn_disconnect">Disconnect</string>
     <string name="dynamic_island_open_vpn_action">VPN settings</string>
+    <string name="dynamic_island_hotspot_title">Hotspot</string>
+    <string name="dynamic_island_hotspot_no_devices">No devices connected</string>
+    <string name="dynamic_island_hotspot_one_device">1 device connected</string>
+    <string name="dynamic_island_hotspot_many_devices">%d devices connected</string>
+    <string name="dynamic_island_hotspot_turn_off">Turn off</string>
+    <string name="dynamic_island_open_hotspot_action">Settings</string>
     <string name="dynamic_island_open_bluetooth_action">Bluetooth settings</string>
 
 </resources>
