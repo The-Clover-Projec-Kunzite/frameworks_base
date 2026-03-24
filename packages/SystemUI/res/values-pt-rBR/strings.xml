@@ -1915,6 +1915,11 @@
     <string name="dynamic_island_bluetooth_connected">Conectado</string>
     <string name="dynamic_island_bluetooth_short">BT</string>
     <string name="dynamic_island_bluetooth_disconnect">Desconectar</string>
+    <string name="dynamic_island_vpn_connected">Conectado</string>
+    <string name="dynamic_island_vpn_unvalidated">Conectado (sem internet)</string>
+    <string name="dynamic_island_vpn_short">VPN</string>
+    <string name="dynamic_island_vpn_disconnect">Desconectar</string>
+    <string name="dynamic_island_open_vpn_action">Configurações</string>
     <string name="dynamic_island_open_bluetooth_action">Configurações de Bluetooth</string>
 
 </resources>
