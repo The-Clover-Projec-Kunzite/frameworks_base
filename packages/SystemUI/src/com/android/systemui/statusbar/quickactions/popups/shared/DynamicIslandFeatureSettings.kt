@@ -33,6 +33,7 @@ object DynamicIslandFeatureSettings {
     const val LIVE_SCORES = "status_bar_dynamic_island_live_scores"
     const val BATTERY = "status_bar_dynamic_island_battery"
     const val BLUETOOTH = "status_bar_dynamic_island_bluetooth"
+    const val VPN = "status_bar_dynamic_island_vpn"
     const val SHOW_LYRICS = "status_bar_dynamic_island_lyrics"
 
     fun ContentResolver.readDynamicIslandFeatureEnabled(

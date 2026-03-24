@@ -44,6 +44,7 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.ui.compose.AvControlsChipPopup
 import com.android.systemui.statusbar.quickactions.battery.ui.compose.BatteryPopup
 import com.android.systemui.statusbar.quickactions.bluetooth.ui.compose.BluetoothPopup
+import com.android.systemui.statusbar.quickactions.vpn.ui.compose.VpnPopup
 import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.compose.LyricsCard
 import com.android.systemui.statusbar.quickactions.dynamicisland.media.ui.compose.MediaControlPopup
 import com.android.systemui.statusbar.quickactions.flashlight.ui.compose.FlashlightPopup
@@ -138,6 +139,11 @@ fun StatusBarPopup(
                         )
                     is PopupContentModel.Bluetooth ->
                         BluetoothPopup(
+                            model = popupContent.model,
+                            onDismiss = viewModel.hidePopup,
+                        )
+                    is PopupContentModel.Vpn ->
+                        VpnPopup(
                             model = popupContent.model,
                             onDismiss = viewModel.hidePopup,
                         )

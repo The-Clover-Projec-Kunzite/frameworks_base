@@ -7541,6 +7541,9 @@ public final class Settings {
          */
         public static final String STATUS_BAR_DYNAMIC_ISLAND_BLUETOOTH = "status_bar_dynamic_island_bluetooth";
 
+        /** @hide */
+        public static final String STATUS_BAR_DYNAMIC_ISLAND_VPN = "status_bar_dynamic_island_vpn";
+
         /**
          * @hide
          */
