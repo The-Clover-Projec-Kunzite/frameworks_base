@@ -1920,6 +1920,12 @@
     <string name="dynamic_island_vpn_short">VPN</string>
     <string name="dynamic_island_vpn_disconnect">Desconectar</string>
     <string name="dynamic_island_open_vpn_action">Configurações</string>
+    <string name="dynamic_island_hotspot_title">Ponto de acesso</string>
+    <string name="dynamic_island_hotspot_no_devices">Nenhum aparelho conectado</string>
+    <string name="dynamic_island_hotspot_one_device">1 aparelho conectado</string>
+    <string name="dynamic_island_hotspot_many_devices">%d aparelhos conectados</string>
+    <string name="dynamic_island_hotspot_turn_off">Desativar</string>
+    <string name="dynamic_island_open_hotspot_action">Configurações</string>
     <string name="dynamic_island_open_bluetooth_action">Configurações de Bluetooth</string>
 
 </resources>
