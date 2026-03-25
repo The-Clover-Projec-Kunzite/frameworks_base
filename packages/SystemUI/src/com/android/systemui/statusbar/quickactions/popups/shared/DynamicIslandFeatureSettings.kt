@@ -35,6 +35,7 @@ object DynamicIslandFeatureSettings {
     const val BLUETOOTH = "status_bar_dynamic_island_bluetooth"
     const val VPN = "status_bar_dynamic_island_vpn"
     const val HOTSPOT = "status_bar_dynamic_island_hotspot"
+    const val DOWNLOAD = "status_bar_dynamic_island_download"
     const val SHOW_LYRICS = "status_bar_dynamic_island_lyrics"
 
     fun ContentResolver.readDynamicIslandFeatureEnabled(

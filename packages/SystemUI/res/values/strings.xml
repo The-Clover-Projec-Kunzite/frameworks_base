@@ -5105,6 +5105,9 @@
     <string name="dynamic_island_hotspot_many_devices">%d devices connected</string>
     <string name="dynamic_island_hotspot_turn_off">Turn off</string>
     <string name="dynamic_island_open_hotspot_action">Settings</string>
+    <string name="dynamic_island_download_title">Downloading</string>
+    <string name="dynamic_island_download_in_progress">Downloading…</string>
+    <string name="dynamic_island_open_download_action">Open</string>
     <string name="dynamic_island_open_bluetooth_action">Bluetooth settings</string>
 
 </resources>

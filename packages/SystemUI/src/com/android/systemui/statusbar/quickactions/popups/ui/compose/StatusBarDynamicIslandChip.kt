@@ -413,7 +413,7 @@ private fun DisplayCutout.topBoundingRectOrNull() =
     getBoundingRectTop().takeUnless { it.isEmpty }
 
 private fun PopupContentModel.isUtilityStatusContent(): Boolean {
-    return this is PopupContentModel.Flashlight || this is PopupContentModel.Battery || this is PopupContentModel.Bluetooth || this is PopupContentModel.Vpn || this is PopupContentModel.Hotspot
+    return this is PopupContentModel.Flashlight || this is PopupContentModel.Battery || this is PopupContentModel.Bluetooth || this is PopupContentModel.Vpn || this is PopupContentModel.Hotspot || this is PopupContentModel.Download
 }
 
 private fun compactIslandWidthFor(
@@ -428,6 +428,7 @@ private fun compactIslandWidthFor(
         is PopupContentModel.Bluetooth -> CompactUtilityIslandWidth
         is PopupContentModel.Vpn -> CompactUtilityIslandWidth
         is PopupContentModel.Hotspot -> CompactUtilityIslandWidth
+        is PopupContentModel.Download -> CompactUtilityIslandWidth
         else -> null
     }
 }

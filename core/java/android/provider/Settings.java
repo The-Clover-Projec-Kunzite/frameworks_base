@@ -7547,6 +7547,9 @@ public final class Settings {
         /** @hide */
         public static final String STATUS_BAR_DYNAMIC_ISLAND_HOTSPOT = "status_bar_dynamic_island_hotspot";
 
+        /** @hide */
+        public static final String STATUS_BAR_DYNAMIC_ISLAND_DOWNLOAD = "status_bar_dynamic_island_download";
+
         /**
          * @hide
          */

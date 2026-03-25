@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.quickactions.popups.ui.model
 
 import com.android.systemui.statusbar.quickactions.battery.shared.model.BatteryPopupModel
 import com.android.systemui.statusbar.quickactions.bluetooth.shared.model.BluetoothPopupModel
+import com.android.systemui.statusbar.quickactions.download.shared.model.DownloadPopupModel
 import com.android.systemui.statusbar.quickactions.hotspot.shared.model.HotspotPopupModel
 import com.android.systemui.statusbar.quickactions.vpn.shared.model.VpnPopupModel
 import com.android.systemui.statusbar.quickactions.flashlight.shared.model.FlashlightPopupModel
@@ -41,6 +42,8 @@ sealed class PopupChipId(val value: String) {
     data object Vpn : PopupChipId("Vpn")
 
     data object Hotspot : PopupChipId("Hotspot")
+
+    data object Download : PopupChipId("Download")
 
     data object Flashlight : PopupChipId("Flashlight")
 
@@ -77,6 +80,8 @@ sealed interface PopupContentModel {
     data class Vpn(val model: VpnPopupModel) : PopupContentModel
 
     data class Hotspot(val model: HotspotPopupModel) : PopupContentModel
+
+    data class Download(val model: DownloadPopupModel) : PopupContentModel
 
     data class Flashlight(val model: FlashlightPopupModel) : PopupContentModel
 
