@@ -1926,6 +1926,9 @@
     <string name="dynamic_island_hotspot_many_devices">%d aparelhos conectados</string>
     <string name="dynamic_island_hotspot_turn_off">Desativar</string>
     <string name="dynamic_island_open_hotspot_action">Configurações</string>
+    <string name="dynamic_island_download_title">Baixando</string>
+    <string name="dynamic_island_download_in_progress">Baixando…</string>
+    <string name="dynamic_island_open_download_action">Abrir</string>
     <string name="dynamic_island_open_bluetooth_action">Configurações de Bluetooth</string>
 
 </resources>
