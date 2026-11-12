@@ -21,6 +21,9 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
+import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
+import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -52,6 +55,7 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableSceneContainer
     fun changeVisibility_changesVisibility() = kosmos.runTest {
         setDeviceEntered(true)
 
@@ -63,6 +67,7 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableSceneContainer
     fun setVisible_noOpWhenDeviceNotEntered() = kosmos.runTest {
         setDeviceEntered(false)
 
@@ -71,6 +76,7 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableSceneContainer
     fun globalState_becomesInvisibleWhenDeviceNotEntered() = kosmos.runTest {
         setDeviceEntered(true)
 
@@ -79,6 +85,52 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
 
         setDeviceEntered(false)
         assertThat(underTest.globalState.value.isVisible).isFalse()
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun setVisible_legacyUnlocked_ignoresSceneDeviceEntryState() = kosmos.runTest {
+        fakeKeyguardRepository.setKeyguardShowing(false)
+        assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
+
+        underTest.setVisible(true)
+
+        assertThat(underTest.globalState.value.isVisible).isTrue()
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun setVisible_legacyLocked_noOp() = kosmos.runTest {
+        fakeKeyguardRepository.setKeyguardShowing(true)
+
+        underTest.setVisible(true)
+
+        assertThat(underTest.globalState.value.isVisible).isFalse()
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun globalState_legacyLockingDevice_becomesInvisible() = kosmos.runTest {
+        fakeKeyguardRepository.setKeyguardShowing(false)
+        underTest.setVisible(true)
+        assertThat(underTest.globalState.value.isVisible).isTrue()
+
+        fakeKeyguardRepository.setKeyguardShowing(true)
+
+        assertThat(underTest.globalState.value.isVisible).isFalse()
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun setVisible_legacyAfterUnlock_changesVisibility() = kosmos.runTest {
+        fakeKeyguardRepository.setKeyguardShowing(true)
+        underTest.setVisible(true)
+        assertThat(underTest.globalState.value.isVisible).isFalse()
+
+        fakeKeyguardRepository.setKeyguardShowing(false)
+        underTest.setVisible(true)
+
+        assertThat(underTest.globalState.value.isVisible).isTrue()
     }
 
     private fun Kosmos.setDeviceEntered(isEntered: Boolean) {
