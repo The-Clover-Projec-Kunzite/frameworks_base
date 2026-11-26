@@ -70,6 +70,26 @@ class VolumeDialogSliderInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun settingExpandedStreamVolume_preservesActiveStream() =
+        kosmos.runTest {
+            volumeDialogSliderType = VolumeDialogSliderType.Stream(AudioManager.STREAM_ALARM)
+            fakeVolumeDialogController.updateState {
+                activeStream = AudioManager.STREAM_MUSIC
+                states.put(
+                    AudioManager.STREAM_ALARM,
+                    VolumeDialogController.StreamState().apply { levelMax = 15 },
+                )
+            }
+
+            underTest.setStreamVolume(8, makeActive = false)
+
+            assertThat(fakeVolumeDialogController.state.activeStream)
+                .isEqualTo(AudioManager.STREAM_MUSIC)
+            assertThat(fakeVolumeDialogController.state.states.get(AudioManager.STREAM_ALARM).level)
+                .isEqualTo(8)
+        }
+
+    @Test
     fun streamVolumeIs_minMaxAreEnforced() =
         kosmos.runTest {
             fakeVolumeDialogController.updateState {

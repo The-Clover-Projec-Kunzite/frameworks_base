@@ -178,6 +178,35 @@ class VolumeDialogSlidersInteractorTest : SysuiTestCase() {
         }
     }
 
+    @Test
+    fun compactSlidersFollowCurrentStreamAndDropUnavailableStreams() =
+        with(kosmos) {
+            testScope.runTest {
+                val remoteStream = AUDIO_SHARING_STREAM + 1
+                fakeVolumeDialogController.updateState {
+                    activeStream = AudioManager.STREAM_ALARM
+                    states.put(AudioManager.STREAM_MUSIC, buildStreamState())
+                    states.put(AudioManager.STREAM_ALARM, buildStreamState())
+                    states.put(remoteStream, buildStreamState { dynamic = true })
+                }
+                val slidersModel by collectLastValue(underTest.compactSliders)
+
+                assertThat(slidersModel!!.slider)
+                    .isEqualTo(VolumeDialogSliderType.Stream(AudioManager.STREAM_ALARM))
+                assertThat(slidersModel!!.floatingSliders)
+                    .containsExactly(VolumeDialogSliderType.RemoteMediaStream(remoteStream))
+
+                fakeVolumeDialogController.updateState {
+                    activeStream = AudioManager.STREAM_MUSIC
+                    states.remove(remoteStream)
+                }
+
+                assertThat(slidersModel!!.slider)
+                    .isEqualTo(VolumeDialogSliderType.Stream(AudioManager.STREAM_MUSIC))
+                assertThat(slidersModel!!.floatingSliders).isEmpty()
+            }
+        }
+
     private fun buildStreamState(
         build: VolumeDialogController.StreamState.() -> Unit = {}
     ): VolumeDialogController.StreamState {

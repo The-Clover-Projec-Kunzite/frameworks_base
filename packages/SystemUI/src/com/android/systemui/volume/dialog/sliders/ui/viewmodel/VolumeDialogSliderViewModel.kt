@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
@@ -140,20 +139,22 @@ constructor(
 
     init {
         userVolumeUpdates
-            .mapNotNull { it?.level }
-            .distinctUntilChanged()
-            .onEach { volume ->
-                interactor.setStreamVolume(volume)
-                Events.writeEvent(Events.EVENT_TOUCH_LEVEL_CHANGED, model.first().stream, volume)
+            .filterNotNull()
+            .distinctUntilChanged { previous, next ->
+                previous.level == next.level && previous.makeActive == next.makeActive
+            }
+            .onEach { update ->
+                interactor.setStreamVolume(update.level, update.makeActive)
+                Events.writeEvent(Events.EVENT_TOUCH_LEVEL_CHANGED, model.first().stream, update.level)
             }
             .launchIn(coroutineScope)
     }
 
-    fun setStreamVolume(volume: Float, fromUser: Boolean) {
+    fun setStreamVolume(volume: Float, fromUser: Boolean, makeActive: Boolean = true) {
         if (fromUser) {
             visibilityInteractor.resetDismissTimeout()
             userVolumeUpdates.value =
-                VolumeUpdate(volume = volume, timestampMillis = getTimestampMillis())
+                VolumeUpdate(volume, getTimestampMillis(), makeActive)
         }
     }
 
@@ -199,7 +200,11 @@ constructor(
 
     private fun getTimestampMillis(): Long = systemClock.uptimeMillis()
 
-    private data class VolumeUpdate(val volume: Float, val timestampMillis: Long) {
+    private data class VolumeUpdate(
+        val volume: Float,
+        val timestampMillis: Long,
+        val makeActive: Boolean,
+    ) {
 
         val level: Int
             get() = volume.roundToInt()

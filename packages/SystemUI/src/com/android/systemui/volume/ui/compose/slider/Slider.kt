@@ -133,6 +133,7 @@ fun Slider(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     animationSpec: AnimationSpec<Float> = DefaultAnimationSpec,
     haptics: Haptics = Haptics.Disabled,
+    hapticsOnExternalChange: Boolean = true,
     isVertical: Boolean = false,
     isReverseDirection: Boolean = false,
     track: (@Composable (SliderState) -> Unit) = { SliderDefaults.Track(it) },
@@ -147,7 +148,12 @@ fun Slider(
     require(stepDistance >= 0f) { "stepDistance must not be negative" }
     val sliderState = rememberSliderState(value = value, valueRange = valueRange)
     val hapticsViewModel =
-        haptics.rememberViewModel(sliderState.value, valueRange, interactionSource)
+        haptics.rememberViewModel(
+            sliderState.value,
+            valueRange,
+            interactionSource,
+            hapticsOnExternalChange || sliderState.isDragging,
+        )
     val debouncedValue by
         debouncedValueState(
             incomingValue = value,
@@ -172,7 +178,11 @@ fun Slider(
                 }
                 animatable.animateTo(targetValue = debouncedValue, animationSpec = animationSpec) {
                     sliderState.value = this.value
-                    if (haptics is Haptics.Enabled && !haptics.isDiscrete()) {
+                    if (
+                        hapticsOnExternalChange &&
+                            haptics is Haptics.Enabled &&
+                            !haptics.isDiscrete()
+                    ) {
                         hapticsViewModel?.onValueChange(this.value)
                     }
                 }
@@ -311,6 +321,7 @@ private fun Haptics.rememberViewModel(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
     interactionSource: MutableInteractionSource,
+    playHaptics: Boolean,
 ): SliderHapticsViewModel? {
     return when (this) {
         is Haptics.Disabled -> null
@@ -332,7 +343,7 @@ private fun Haptics.rememberViewModel(
                                 val roundedValue = round(value)
                                 if (roundedValue != lastValue) {
                                     lastValue = roundedValue
-                                    hapticsViewModel.onValueChange(roundedValue)
+                                    if (playHaptics) hapticsViewModel.onValueChange(roundedValue)
                                 }
                             }
                         }

@@ -17,10 +17,12 @@
 package com.android.systemui.volume.dialog.dagger.module
 
 import com.android.systemui.volume.dialog.captions.ui.binder.VolumeDialogCaptionsButtonViewBinder
+import com.android.systemui.volume.dialog.card.ui.VolumeDialogCardPageViewBinder
+import com.android.systemui.volume.dialog.card.ui.VolumeDialogThinBarViewBinder
+import com.android.systemui.volume.dialog.card.ui.VolumeDialogCardViewBinder
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.ringer.data.repository.VolumeDialogRingerFeedbackRepository
 import com.android.systemui.volume.dialog.ringer.data.repository.VolumeDialogRingerFeedbackRepositoryImpl
-import com.android.systemui.volume.dialog.ringer.ui.binder.VolumeDialogRingerViewBinder
 import com.android.systemui.volume.dialog.settings.ui.binder.VolumeDialogSettingsButtonViewBinder
 import com.android.systemui.volume.dialog.sliders.dagger.VolumeDialogSliderComponent
 import com.android.systemui.volume.dialog.sliders.ui.VolumeDialogSlidersViewBinder
@@ -44,15 +46,19 @@ interface VolumeDialogModule {
         @VolumeDialog
         fun provideViewBinders(
             slidersViewBinder: VolumeDialogSlidersViewBinder,
-            ringerViewBinder: VolumeDialogRingerViewBinder,
             settingsButtonViewBinder: VolumeDialogSettingsButtonViewBinder,
             captionsButtonViewBinder: VolumeDialogCaptionsButtonViewBinder,
+            cardViewBinder: VolumeDialogCardViewBinder,
+            cardPageViewBinder: VolumeDialogCardPageViewBinder,
+            thinBarViewBinder: VolumeDialogThinBarViewBinder,
         ): List<ViewBinder> =
             listOf(
                 slidersViewBinder,
-                ringerViewBinder,
                 settingsButtonViewBinder,
                 captionsButtonViewBinder,
+                cardViewBinder,
+                cardPageViewBinder,
+                thinBarViewBinder,
             )
     }
 }

@@ -19,4 +19,35 @@
     <!-- Face unlock icon -->
     <dimen name="face_unlock_icon_margin_top">6dp</dimen>
 
+    <dimen name="volume_dialog_card_margin">12dp</dimen>
+    <dimen name="volume_dialog_card_max_width">420dp</dimen>
+    <dimen name="volume_dialog_card_bottom_margin">48dp</dimen>
+    <dimen name="volume_dialog_card_padding">12dp</dimen>
+    <dimen name="volume_dialog_card_header_height">40dp</dimen>
+    <dimen name="volume_dialog_card_header_end_margin">0dp</dimen>
+    <dimen name="volume_dialog_card_sliders_height">300dp</dimen>
+    <dimen name="volume_dialog_card_toggles_height">48dp</dimen>
+    <dimen name="volume_dialog_card_section_spacing">8dp</dimen>
+    <dimen name="volume_dialog_card_action_width">52dp</dimen>
+    <dimen name="volume_dialog_card_action_height">40dp</dimen>
+    <dimen name="volume_dialog_card_actions_margin">8dp</dimen>
+    <dimen name="volume_dialog_card_actions_corner_radius">20dp</dimen>
+    <dimen name="volume_dialog_card_actions_inner_radius">8dp</dimen>
+    <dimen name="volume_dialog_card_actions_gap">3dp</dimen>
+    <dimen name="volume_dialog_card_corner_radius">32dp</dimen>
+    <dimen name="volume_dialog_pill_surface_width">52dp</dimen>
+    <dimen name="volume_dialog_pill_surface_top_margin">-52dp</dimen>
+    <dimen name="volume_dialog_pill_surface_top_margin_no_ringer">-8dp</dimen>
+    <dimen name="volume_dialog_thin_bar_surface_inset_horizontal">4.2dp</dimen>
+    <dimen name="volume_dialog_thin_bar_surface_inset_vertical">7dp</dimen>
+    <dimen name="volume_dialog_thin_bar_width">9.6dp</dimen>
+    <dimen name="volume_dialog_thin_bar_height">165dp</dimen>
+    <dimen name="volume_dialog_thin_bar_track_width">40dp</dimen>
+    <dimen name="volume_dialog_thin_bar_track_corner">12dp</dimen>
+    <dimen name="volume_dialog_thin_bar_inner_corner">2dp</dimen>
+    <dimen name="volume_dialog_thin_bar_handle_width">52dp</dimen>
+    <dimen name="volume_dialog_thin_bar_handle_height">4dp</dimen>
+    <dimen name="volume_dialog_thin_bar_handle_gap">6dp</dimen>
+    <dimen name="volume_dialog_pill_button_inset">4dp</dimen>
+
 </resources>

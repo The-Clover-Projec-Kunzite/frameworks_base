@@ -170,6 +170,16 @@ constructor(
             }
     }
 
+    fun setRingerModeFromCard(ringerMode: RingerMode) {
+        visibilityInteractor.resetDismissTimeout()
+        Events.writeEvent(Events.EVENT_RINGER_TOGGLE, ringerMode.value)
+        volumeDialogLogger.onRingerModeChanged(ringerMode)
+        provideTouchFeedback(ringerMode)
+        maybeShowToast(ringerMode)
+        ringerInteractor.setRingerMode(ringerMode)
+        ringerMode.toVolumeDialogUiEvent()?.let(uiEventLogger::log)
+    }
+
     private fun provideTouchFeedback(ringerMode: RingerMode) {
         when (ringerMode.value) {
             RINGER_MODE_NORMAL -> {

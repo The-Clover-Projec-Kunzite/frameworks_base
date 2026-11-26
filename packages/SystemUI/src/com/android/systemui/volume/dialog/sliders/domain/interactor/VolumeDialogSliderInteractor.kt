@@ -72,11 +72,11 @@ constructor(
             .stateIn(coroutineScope, SharingStarted.Eagerly, null)
             .filterNotNull()
 
-    suspend fun setStreamVolume(userLevel: Int) {
+    suspend fun setStreamVolume(userLevel: Int, makeActive: Boolean = true) {
         withContext(backgroundContext) {
             with(volumeDialogController) {
                 setStreamVolume(sliderType.audioStream, userLevel, true)
-                setActiveStream(sliderType.audioStream, true)
+                if (makeActive) setActiveStream(sliderType.audioStream, true)
             }
         }
     }

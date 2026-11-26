@@ -20,6 +20,7 @@ import android.content.packageManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.volume.dialog.domain.interactor.volumeDialogStateInteractor
+import com.android.systemui.volume.dialog.domain.interactor.volumeDialogVisibilityInteractor
 
 val Kosmos.volumeDialogSlidersInteractor: VolumeDialogSlidersInteractor by
     Kosmos.Fixture {
@@ -27,5 +28,6 @@ val Kosmos.volumeDialogSlidersInteractor: VolumeDialogSlidersInteractor by
             volumeDialogStateInteractor,
             packageManager,
             applicationCoroutineScope,
+            volumeDialogVisibilityInteractor,
         )
     }

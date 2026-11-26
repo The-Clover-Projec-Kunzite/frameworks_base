@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -70,6 +71,11 @@ constructor(
         ) { devicePosture, configuration ->
             shouldOffsetVolumeDialog(devicePosture, configuration)
         }
+    val isLandscape: Flow<Boolean> =
+        configurationController.onConfigChanged
+            .onStart { emit(context.resources.configuration) }
+            .map { it.orientation == Configuration.ORIENTATION_LANDSCAPE }
+            .distinctUntilChanged()
     val dialogVisibilityModel: Flow<VolumeDialogVisibilityModel> =
         dialogVisibilityInteractor.dialogVisibility
     val dialogTitle: StateFlow<String> =
@@ -84,6 +90,7 @@ constructor(
             .stateIn(coroutineScope, SharingStarted.Eagerly, "")
 
     private val touchableBoundsViews: MutableCollection<View> = mutableSetOf()
+    private val touchableRects: MutableCollection<() -> Rect?> = mutableSetOf()
 
     /** @return true when the foldable device screen curve is in the way of the volume dialog */
     private fun shouldOffsetVolumeDialog(devicePosture: Int, config: Configuration): Boolean {
@@ -94,17 +101,28 @@ constructor(
 
     fun fillTouchableBounds(internalInsetsInfo: InternalInsetsInfo) {
         for (child in touchableBoundsViews) {
+            if (!child.isShown) continue
             val boundsRect = Rect()
             internalInsetsInfo.setTouchableInsets(InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
 
             child.getBoundsInWindow(boundsRect, false)
             internalInsetsInfo.touchableRegion.op(boundsRect, Region.Op.UNION)
         }
+        for (provider in touchableRects) {
+            val rect = provider() ?: continue
+            internalInsetsInfo.setTouchableInsets(InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
+            internalInsetsInfo.touchableRegion.op(rect, Region.Op.UNION)
+        }
     }
 
     suspend fun addTouchableBounds(vararg views: View): Nothing = suspendCancellableCoroutine {
         touchableBoundsViews.addAll(views)
         it.invokeOnCancellation { touchableBoundsViews.removeAll(views.toSet()) }
+    }
+
+    suspend fun addTouchableRect(provider: () -> Rect?): Nothing = suspendCancellableCoroutine {
+        touchableRects.add(provider)
+        it.invokeOnCancellation { touchableRects.remove(provider) }
     }
 
     fun onHover(isHovering: Boolean) {

@@ -24,6 +24,7 @@ import com.android.systemui.plugins.VolumeDialogController
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.volume.Events
+import com.android.systemui.volume.dialog.card.domain.VolumeDialogCardInteractor
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogPlugin
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogPluginScope
 import com.android.systemui.volume.dialog.data.VolumeDialogVisibilityRepository
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapLatest
@@ -52,6 +54,8 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+
+private const val EXPANDED_TIMEOUT_SCALE = 2
 
 /**
  * Handles Volume Dialog visibility state. It might change from several sources:
@@ -73,6 +77,7 @@ constructor(
     private val secureSettingsRepository: SecureSettingsRepository,
     private val shadeInteractor: ShadeInteractor,
     expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
+    private val cardInteractor: VolumeDialogCardInteractor,
 ) {
 
     /** @see computeTimeout */
@@ -124,6 +129,11 @@ constructor(
             }
             .launchIn(coroutineScope)
 
+        cardInteractor.isExpanded
+            .drop(1)
+            .onEach { if (dialogVisibility.first() is Visible) resetDismissTimeout() }
+            .launchIn(coroutineScope)
+
         if (showVolumeSliderInQsShade) {
             // Dismiss the volume dialog if QS becomes expanded while the dialog is visible
             combine(shadeInteractor.isQsExpanded, dialogVisibility) {
@@ -163,19 +173,23 @@ constructor(
                 currentVisibility
             } else {
                 tracer.traceVisibilityStart(newVisibility)
+                if (newVisibility is Visible) {
+                    cardInteractor.setPill(false)
+                }
                 newVisibility
             }
         }
     }
 
     private suspend fun computeTimeout(): Duration {
+        val timeoutScale = if (cardInteractor.isExpanded.value) EXPANDED_TIMEOUT_SCALE else 1
         val defaultDialogTimeoutMillis =
             secureSettingsRepository
                 .getInt(
                     Settings.Secure.VOLUME_DIALOG_DISMISS_TIMEOUT,
                     defaultTimeout.toInt(DurationUnit.MILLISECONDS),
                 )
-                .milliseconds
+                .milliseconds * timeoutScale
         val currentDialogState = stateInteractor.volumeDialogState.first()
         return when {
             currentDialogState.isHovering ->

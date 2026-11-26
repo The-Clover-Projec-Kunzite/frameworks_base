@@ -44,8 +44,35 @@ constructor(
             .onEach { isVisible -> button.visibility = if (isVisible) View.VISIBLE else View.GONE }
             .launchInTraced("VDSBVB#isVisible", this)
 
-        viewModel.icon.onEach { button.setImageDrawable(it) }.launchInTraced("VDSBVB#icon", this)
+        val hasCard = view.findViewById<View>(R.id.volume_dialog_card) != null
+        if (hasCard) {
+            viewModel.icon
+                .onEach { button.setImageDrawable(it) }
+                .launchInTraced("VDSBVB#icon", this)
+            viewModel.isExpanded
+                .onEach { isExpanded ->
+                    button.contentDescription =
+                        button.context.getString(
+                            if (isExpanded) {
+                                R.string.volume_dialog_card_collapse
+                            } else {
+                                R.string.volume_dialog_card_expand
+                            }
+                        )
+                }
+                .launchInTraced("VDSBVB#isExpanded", this)
+        } else {
+            button.setImageResource(R.drawable.ic_settings_24dp)
+        }
 
-        button.setOnClickListener { viewModel.onButtonClicked() }
+        button.setOnClickListener {
+            if (hasCard) viewModel.onButtonClicked() else viewModel.onSettingsClicked()
+        }
+        view.findViewById<View>(R.id.volume_dialog_card_settings)?.setOnClickListener {
+            viewModel.onSettingsClicked()
+        }
+        view.findViewById<View>(R.id.volume_dialog_card_collapse)?.setOnClickListener {
+            viewModel.onButtonClicked()
+        }
     }
 }

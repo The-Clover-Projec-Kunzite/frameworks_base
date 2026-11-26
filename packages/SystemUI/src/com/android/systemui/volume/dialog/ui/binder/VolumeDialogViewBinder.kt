@@ -23,7 +23,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityEvent
-import androidx.compose.ui.util.lerp
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -48,6 +47,7 @@ import com.android.systemui.volume.dialog.ui.utils.JankListenerFactory
 import com.android.systemui.volume.dialog.ui.utils.suspendAnimate
 import com.android.systemui.volume.dialog.ui.viewmodel.VolumeDialogViewModel
 import com.android.systemui.volume.dialog.utils.VolumeTracer
+import com.android.systemui.volume.dialog.utils.isVolumeDialogOnLeft
 import javax.inject.Inject
 import kotlin.math.ceil
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +60,12 @@ import kotlinx.coroutines.flow.scan
 
 private const val SPRING_STIFFNESS = 700f
 private const val SPRING_DAMPING_RATIO = 0.9f
+private const val CARD_SPRING_STIFFNESS = 500f
+private const val CARD_SPRING_DAMPING_RATIO = 1f
+private const val CARD_FADE_END = 0.35f
+private const val CARD_VISIBLE_MIN = 0.002f
+private const val THIN_SLIDE_DP = 24f
+private const val PILL_SLIDE_DP = 80f
 
 private const val FRACTION_HIDE = 0f
 private const val FRACTION_SHOW = 1f
@@ -81,6 +87,7 @@ constructor(
 
     private val halfOpenedOffsetPx: Float =
         context.resources.getDimensionPixelSize(R.dimen.volume_dialog_half_opened_offset).toFloat()
+    private val isOnLeft: Boolean = context.isVolumeDialogOnLeft()
     private val mainSliderVerticalMargin: Int by lazy {
         context.resources.getDimensionPixelSize(R.dimen.volume_dialog_slider_vertical_margin)
     }
@@ -188,17 +195,26 @@ constructor(
         dialog: Dialog,
         visibilityModel: Flow<VolumeDialogVisibilityModel>,
     ) {
-        view.applyAnimationProgress(FRACTION_HIDE)
+        val pillArea: View? = view.findViewById(R.id.volume_dialog_pill_area)
+        val card: View? = view.findViewById(R.id.volume_dialog_card)
+        val thinBar: View? = view.findViewById(R.id.volume_dialog_thin_bar)
+        view.applyAnimationProgress(FRACTION_HIDE, pillArea, card, thinBar)
         val animationValueHolder = FloatValueHolder(FRACTION_HIDE)
         val animation: SpringAnimation =
             SpringAnimation(animationValueHolder)
                 .setSpring(
                     SpringForce()
-                        .setStiffness(SPRING_STIFFNESS)
-                        .setDampingRatio(SPRING_DAMPING_RATIO)
+                        .setStiffness(
+                            if (thinBar == null) SPRING_STIFFNESS else CARD_SPRING_STIFFNESS
+                        )
+                        .setDampingRatio(
+                            if (thinBar == null) SPRING_DAMPING_RATIO else CARD_SPRING_DAMPING_RATIO
+                        )
                 )
                 .setMinimumVisibleChange(ANIMATION_MINIMUM_VISIBLE_CHANGE)
-                .addUpdateListener { _, value, _ -> view.applyAnimationProgress(value) }
+                .addUpdateListener { _, value, _ ->
+                    view.applyAnimationProgress(value, pillArea, card, thinBar)
+                }
         var junkListener: DynamicAnimation.OnAnimationUpdateListener? = null
 
         visibilityModel
@@ -233,9 +249,39 @@ constructor(
     /**
      * @param fraction in range [0, 1]. 0 corresponds to the dialog being hidden and 1 - visible.
      */
-    private fun View.applyAnimationProgress(fraction: Float) {
-        alpha = ceil(fraction)
-        translationX = lerp(width, 0, fraction).toFloat()
+    private fun View.applyAnimationProgress(
+        fraction: Float,
+        pillArea: View?,
+        card: View?,
+        thinBar: View?,
+    ) {
+        alpha =
+            if (thinBar == null) {
+                ceil(fraction)
+            } else if (fraction > CARD_VISIBLE_MIN) {
+                (fraction / CARD_FADE_END).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+        translationX = slideDistance(pillArea, card, thinBar) * (1f - fraction)
+    }
+
+    private fun View.slideDistance(pillArea: View?, card: View?, thinBar: View?): Float {
+        val density = resources.displayMetrics.density
+        val distance =
+            when {
+                card?.visibility == View.VISIBLE ->
+                    (if (isOnLeft) card.right else width - card.left).toFloat()
+                thinBar == null ->
+                    when {
+                        pillArea == null -> width
+                        isOnLeft -> pillArea.right
+                        else -> width - pillArea.left
+                    }.toFloat()
+                thinBar.visibility == View.VISIBLE -> THIN_SLIDE_DP * density
+                else -> PILL_SLIDE_DP * density
+            }
+        return if (isOnLeft) -distance else distance
     }
 
     private suspend fun View.applyVerticalOffset(offsetPx: Float, shouldAnimate: Boolean) {

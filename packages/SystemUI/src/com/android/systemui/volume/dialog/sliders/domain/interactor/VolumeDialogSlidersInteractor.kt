@@ -23,14 +23,17 @@ import com.android.systemui.volume.VolumeDialogControllerImpl
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
 import com.android.systemui.volume.dialog.domain.interactor.VolumeDialogStateInteractor
+import com.android.systemui.volume.dialog.domain.interactor.VolumeDialogVisibilityInteractor
 import com.android.systemui.volume.dialog.shared.model.VolumeDialogStateModel
 import com.android.systemui.volume.dialog.shared.model.VolumeDialogStreamModel
+import com.android.systemui.volume.dialog.shared.model.VolumeDialogVisibilityModel
 import com.android.systemui.volume.dialog.sliders.domain.model.VolumeDialogSliderType
 import com.android.systemui.volume.dialog.sliders.domain.model.VolumeDialogSlidersModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -47,20 +50,23 @@ constructor(
     volumeDialogStateInteractor: VolumeDialogStateInteractor,
     private val packageManager: PackageManager,
     @VolumeDialog private val coroutineScope: CoroutineScope,
+    visibilityInteractor: VolumeDialogVisibilityInteractor,
 ) {
 
     private val streamsSorter = StreamsSorter()
-    val sliders: Flow<VolumeDialogSlidersModel> =
+    private val availableSliders =
         volumeDialogStateInteractor.volumeDialogState
             .filter { it.streamModels.isNotEmpty() }
             .map { stateModel ->
-                val sliderTypes =
-                    stateModel.streamModels.values
-                        .filter { streamModel -> shouldShowSliders(stateModel, streamModel) }
-                        .sortedWith(streamsSorter)
-                        .map { model -> model.toType() }
-                LinkedHashSet(sliderTypes)
+                stateModel.streamModels.values
+                    .filter { streamModel -> shouldShowSliders(stateModel, streamModel) }
+                    .sortedWith(streamsSorter)
+                    .map { it.toType() }
             }
+
+    val sliders: Flow<VolumeDialogSlidersModel> =
+        availableSliders
+            .map { LinkedHashSet(it) }
             .runningReduce { sliderTypes, newSliderTypes ->
                 sliderTypes.apply { addAll(newSliderTypes) }
             }
@@ -72,7 +78,22 @@ constructor(
                     floatingSliders = sliderTypes.drop(1),
                 )
             }
-            .stateIn(coroutineScope, SharingStarted.Eagerly, null)
+            .stateIn(coroutineScope, SharingStarted.Lazily, null)
+            .filterNotNull()
+
+    val compactSliders: Flow<VolumeDialogSlidersModel> =
+        combine(availableSliders, visibilityInteractor.dialogVisibility) { sliderTypes, visibility ->
+                if (visibility is VolumeDialogVisibilityModel.Visible) sliderTypes else null
+            }
+            .filterNotNull()
+            .map { sliderTypes ->
+                val primarySlider = sliderTypes.firstOrNull() ?: return@map null
+                VolumeDialogSlidersModel(
+                    slider = primarySlider,
+                    floatingSliders = sliderTypes.drop(1).filter { it.audioStream != DEFAULT_STREAM },
+                )
+            }
+            .stateIn(coroutineScope, SharingStarted.Lazily, null)
             .filterNotNull()
 
     private fun shouldShowSliders(

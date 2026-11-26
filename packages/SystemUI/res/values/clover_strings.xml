@@ -116,4 +116,23 @@
     <!-- 4G icon instead LTE -->
     <string name="fourg_icon_title">4G network indicator</string>
 
+    <string name="volume_dialog_card_expand">Show all volumes</string>
+    <string name="volume_dialog_card_collapse">Hide all volumes</string>
+    <string name="volume_dialog_card_spatial">Spatial</string>
+    <string name="volume_dialog_card_head_tracking">Head track</string>
+    <string name="volume_dialog_card_captions">Captions</string>
+    <string name="volume_dialog_card_nothing_playing">Nothing playing</string>
+    <string name="volume_dialog_card_nothing_playing_summary">Start media to pick where it plays</string>
+    <string name="volume_dialog_card_audio_output">Audio output</string>
+    <string name="volume_dialog_card_back">Back to all volumes</string>
+    <string name="volume_dialog_card_connect_device">Connect a device</string>
+    <string name="volume_dialog_card_playing_now">Playing now</string>
+    <string name="volume_dialog_card_end_call">End call</string>
+    <string name="volume_dialog_card_ongoing_call">Ongoing call · <xliff:g id="duration" example="2:14">%1$s</xliff:g></string>
+    <string name="volume_dialog_card_headphones">Headphones</string>
+    <string name="volume_dialog_card_output_locked">Audio output. Unlock to change.</string>
+    <string name="volume_dialog_card_output_description">Audio output. Playing on <xliff:g id="device" example="Pixel Buds Pro">%1$s</xliff:g>.</string>
+    <string name="volume_dialog_card_ringer">Ringer mode</string>
+    <string name="volume_dialog_card_thin_bar">Volume. Tap to show the volume controls.</string>
+
 </resources>

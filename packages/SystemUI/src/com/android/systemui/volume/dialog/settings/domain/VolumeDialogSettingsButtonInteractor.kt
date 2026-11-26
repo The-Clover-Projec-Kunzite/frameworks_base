@@ -17,16 +17,17 @@
 package com.android.systemui.volume.dialog.settings.domain
 
 import android.app.ActivityManager
+import android.content.Intent
+import android.provider.Settings
 import com.android.app.tracing.coroutines.flow.flowName
-import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.volume.Events
+import com.android.systemui.volume.dialog.card.domain.VolumeDialogCardInteractor
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
-import com.android.systemui.volume.dialog.domain.interactor.ExpandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.dialog.domain.interactor.VolumeDialogVisibilityInteractor
 import com.android.systemui.volume.dialog.shared.model.VolumeDialogVisibilityModel
-import com.android.systemui.volume.panel.domain.interactor.VolumePanelGlobalStateInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,10 +42,9 @@ class VolumeDialogSettingsButtonInteractor
 constructor(
     @VolumeDialog private val coroutineScope: CoroutineScope,
     private val deviceProvisionedController: DeviceProvisionedController,
-    private val volumePanelGlobalStateInteractor: VolumePanelGlobalStateInteractor,
     private val visibilityInteractor: VolumeDialogVisibilityInteractor,
-    private val shadeInteractor: ShadeInteractor,
-    private val expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
+    private val cardInteractor: VolumeDialogCardInteractor,
+    private val activityStarter: ActivityStarter,
 ) {
 
     val isVisible: StateFlow<Boolean> =
@@ -57,20 +57,27 @@ constructor(
             .flowName("VDSBI#isVisible")
             .stateIn(coroutineScope, SharingStarted.Eagerly, false)
 
-    fun isExpandedAudioTileDetailsEnabled(): Boolean {
-        return expandedAudioTileDetailsFeatureInteractor.isEnabled()
-    }
+    val isExpanded: StateFlow<Boolean> = cardInteractor.isExpanded
 
     fun onButtonClicked() {
-        if (isExpandedAudioTileDetailsEnabled()) {
-            shadeInteractor.expandQuickSettingsShade(QS_SHADE_EXPAND_REASON)
-        } else {
-            volumePanelGlobalStateInteractor.setVisible(true)
-        }
+        cardInteractor.setExpanded(!cardInteractor.isExpanded.value)
+        visibilityInteractor.resetDismissTimeout()
+    }
+
+    fun onSettingsClicked() {
+        activityStarter.postStartActivityDismissingKeyguard(
+            Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            0,
+        )
         visibilityInteractor.dismissDialog(Events.DISMISS_REASON_SETTINGS_CLICKED)
     }
 
-    private companion object {
-        const val QS_SHADE_EXPAND_REASON = "Volume dialog settings button clicked"
+    fun onPairClicked() {
+        activityStarter.postStartActivityDismissingKeyguard(
+            Intent(Settings.ACTION_BLUETOOTH_PAIRING_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            0,
+        )
+        visibilityInteractor.dismissDialog(Events.DISMISS_REASON_SETTINGS_CLICKED)
     }
 }

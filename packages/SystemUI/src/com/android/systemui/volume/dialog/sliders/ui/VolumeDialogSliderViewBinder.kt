@@ -20,16 +20,20 @@ import android.view.View
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.Dp
@@ -41,6 +45,10 @@ import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.haptics.slider.SliderHapticFeedbackFilter
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
 import com.android.systemui.res.R
+import com.android.systemui.volume.dialog.card.ui.VolumeDialogCardMotion
+import com.android.systemui.volume.dialog.card.ui.VolumeDialogRingerChipsState
+import com.android.systemui.volume.dialog.card.ui.volumeDialogPillFold
+import com.android.systemui.volume.dialog.card.ui.volumeDialogPillWiden
 import com.android.systemui.volume.dialog.domain.interactor.ExpandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.dialog.sliders.dagger.VolumeDialogSliderScope
 import com.android.systemui.volume.dialog.sliders.ui.compose.SliderTrack
@@ -52,6 +60,7 @@ import com.android.systemui.volume.ui.compose.slider.Haptics
 import com.android.systemui.volume.ui.compose.slider.Slider
 import com.android.systemui.volume.ui.compose.slider.SliderIcon
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -64,10 +73,15 @@ constructor(
     private val overscrollViewModel: VolumeDialogOverscrollViewModel,
     private val hapticsViewModelFactory: SliderHapticsViewModel.Factory,
     private val expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
+    private val chipsState: VolumeDialogRingerChipsState,
 ) {
     fun bind(view: View) {
         // Use horizontal volume dialog if the audio tile details view is enabled
         val isVolumeDialogVertical = !expandedAudioTileDetailsFeatureInteractor.isEnabled()
+        val foldState =
+            chipsState.takeIf {
+                isVolumeDialogVertical && view.id == R.id.volume_dialog_main_slider_container
+            }
         val sliderComposeViewId =
             if (isVolumeDialogVertical) {
                 R.id.volume_dialog_slider
@@ -76,13 +90,16 @@ constructor(
             }
         val sliderComposeView: ComposeView = view.requireViewById(sliderComposeViewId)
         sliderComposeView.setContent {
-            PlatformTheme {
-                VolumeDialogSlider(
-                    viewModel = viewModel,
-                    overscrollViewModel = overscrollViewModel,
-                    hapticsViewModelFactory = hapticsViewModelFactory,
-                    isVolumeDialogVertical = isVolumeDialogVertical,
-                )
+            key(viewModel) {
+                PlatformTheme {
+                    VolumeDialogSlider(
+                        viewModel = viewModel,
+                        overscrollViewModel = overscrollViewModel,
+                        hapticsViewModelFactory = hapticsViewModelFactory,
+                        isVolumeDialogVertical = isVolumeDialogVertical,
+                        foldState = foldState,
+                    )
+                }
             }
         }
     }
@@ -95,6 +112,7 @@ private fun VolumeDialogSlider(
     overscrollViewModel: VolumeDialogOverscrollViewModel,
     hapticsViewModelFactory: SliderHapticsViewModel.Factory,
     isVolumeDialogVertical: Boolean,
+    foldState: VolumeDialogRingerChipsState?,
     modifier: Modifier = Modifier,
     dimensions: VolumeSliderDimensions =
         if (isVolumeDialogVertical) {
@@ -123,6 +141,7 @@ private fun VolumeDialogSlider(
     val collectedSliderStateModel by viewModel.state.collectAsStateWithLifecycle(null)
     val sliderStateModel = collectedSliderStateModel ?: return
     val interactionSource = remember { MutableInteractionSource() }
+    val chrome = Modifier.graphicsLayer { alpha = foldState?.pillChrome ?: 1f }
 
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect {
@@ -151,11 +170,18 @@ private fun VolumeDialogSlider(
         isVertical = isVolumeDialogVertical,
         colors = colors,
         interactionSource = interactionSource,
+        animationSpec = VolumeDialogCardMotion.value(),
         haptics =
             Haptics.Enabled(
                 hapticsViewModelFactory = hapticsViewModelFactory,
                 hapticConfigs =
-                    VolumeHapticsConfigsProvider.continuousConfigs(SliderHapticFeedbackFilter()),
+                    VolumeHapticsConfigsProvider.discreteConfigs(
+                        stepSize =
+                            1f /
+                                (sliderStateModel.valueRange.endInclusive -
+                                    sliderStateModel.valueRange.start),
+                        filter = SliderHapticFeedbackFilter(),
+                    ),
                 orientation =
                     if (isVolumeDialogVertical) {
                         Orientation.Vertical
@@ -163,6 +189,7 @@ private fun VolumeDialogSlider(
                         Orientation.Horizontal
                     },
             ),
+        hapticsOnExternalChange = false,
         stepDistance = 1f,
         track = { sliderState ->
             SliderTrack(
@@ -170,13 +197,29 @@ private fun VolumeDialogSlider(
                 colors = colors,
                 isEnabled = !sliderStateModel.isDisabled,
                 isVertical = isVolumeDialogVertical,
+                activeTrackStartIcon = { iconsState ->
+                    SliderIcon(
+                        icon = {
+                            Box(chrome) { SliderValue(sliderState.coercedValueAsFraction) }
+                        },
+                        isVisible = iconsState.isActiveTrackStartIconVisible,
+                    )
+                },
+                inactiveTrackStartIcon = { iconsState ->
+                    SliderIcon(
+                        icon = {
+                            Box(chrome) { SliderValue(sliderState.coercedValueAsFraction) }
+                        },
+                        isVisible = !iconsState.isActiveTrackStartIconVisible,
+                    )
+                },
                 activeTrackEndIcon = { iconsState ->
                     SliderIcon(
                         icon = {
                             Icon(
                                 icon = sliderStateModel.icon,
                                 tint = null,
-                                modifier = Modifier.size(dimensions.iconSize),
+                                modifier = chrome.size(dimensions.iconSize),
                             )
                         },
                         isVisible = !iconsState.isInactiveTrackEndIconVisible,
@@ -188,13 +231,17 @@ private fun VolumeDialogSlider(
                             Icon(
                                 icon = sliderStateModel.icon,
                                 tint = null,
-                                modifier = Modifier.size(dimensions.iconSize),
+                                modifier = chrome.size(dimensions.iconSize),
                             )
                         },
                         isVisible = iconsState.isInactiveTrackEndIconVisible,
                     )
                 },
                 trackSize = dimensions.trackSize,
+                modifier =
+                    foldState?.let {
+                        Modifier.volumeDialogPillWiden(it, dimensions.trackSize, 0.dp)
+                    } ?: Modifier,
             )
         },
         thumb = { sliderState, interactions ->
@@ -204,11 +251,20 @@ private fun VolumeDialogSlider(
                 enabled = !sliderStateModel.isDisabled,
                 colors = colors,
                 thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
+                modifier =
+                    foldState?.let {
+                        Modifier.volumeDialogPillWiden(
+                            it,
+                            dimensions.thumbWidth,
+                            dimensions.thumbWidth - dimensions.trackSize,
+                        )
+                    } ?: Modifier,
             )
         },
         accessibilityParams = AccessibilityParams(contentDescription = sliderStateModel.label),
         modifier =
-            modifier.pointerInput(Unit) {
+            modifier.then(foldState?.let { Modifier.volumeDialogPillFold(it) } ?: Modifier)
+                .pointerInput(Unit) {
                 coroutineScope {
                     val currentContext = currentCoroutineContext()
                     awaitPointerEventScope {
@@ -218,6 +274,15 @@ private fun VolumeDialogSlider(
                     }
                 }
             },
+    )
+}
+
+@Composable
+private fun SliderValue(fraction: Float) {
+    Text(
+        text = (fraction * 100).roundToInt().toString(),
+        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+        maxLines = 1,
     )
 }
 

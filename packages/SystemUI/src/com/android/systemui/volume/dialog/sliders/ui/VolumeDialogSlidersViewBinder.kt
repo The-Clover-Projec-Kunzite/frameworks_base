@@ -57,6 +57,7 @@ constructor(
         val background: View = view.requireViewById(R.id.volume_dialog_background)
         val bottomSection: View = view.requireViewById(R.id.volume_dialog_bottom_section_container)
         val topSection: View = view.requireViewById(R.id.volume_dialog_top_section_container)
+        val ringerChips: View? = view.findViewById(R.id.volume_dialog_ringer_chips)
 
         launchTraced("VDSVB#addTouchableBounds") {
             dialogViewModel.addTouchableBounds(mainSliderContainer, floatingSlidersContainer)
@@ -67,7 +68,14 @@ constructor(
                 bindSlider(
                     uiModel.sliderComponent,
                     mainSliderContainer,
-                    arrayOf(mainSliderContainer, background, bottomSection, topSection),
+                    listOfNotNull(
+                            mainSliderContainer,
+                            background,
+                            bottomSection,
+                            topSection,
+                            ringerChips,
+                        )
+                        .toTypedArray(),
                 )
 
                 val floatingSliderViewBinders = uiModel.floatingSliderComponent
