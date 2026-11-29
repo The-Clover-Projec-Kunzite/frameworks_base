@@ -919,6 +919,14 @@
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Dispositivo de ligações"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Sintonizador System UI"</string>
     <string name="status_bar" msgid="4357390266055077437">"Barra de status"</string>
+    <!-- Título da opção para alternar o estilo dos ícones da barra de status. -->
+    <string name="status_bar_classic_icons_title">Mudar para ícones clássicos na barra de status</string>
+    <!-- Resumo da opção para alternar o estilo dos ícones da barra de status. -->
+    <string name="status_bar_classic_icons_summary">Mostrar ícones preenchidos de Wi-Fi, sinal e bateria</string>
+    <!-- Título da caixa de diálogo exibida antes de reiniciar a System UI a partir de uma opção do sintonizador. -->
+    <string name="tuner_restart_systemui_dialog_title">Reiniciar a SystemUI?</string>
+    <!-- Mensagem da caixa de diálogo exibida antes de reiniciar a System UI a partir de uma opção do sintonizador. -->
+    <string name="tuner_restart_systemui_dialog_message">A SystemUI precisa ser reiniciada para aplicar esta alteração. Deseja continuar?</string>
     <string name="demo_mode" msgid="263484519766901593">"Modo de demonstração da interface do sistema"</string>
     <string name="enable_demo_mode" msgid="3180345364745966431">"Ativar modo de demonstração"</string>
     <string name="show_demo_mode" msgid="3677956462273059726">"Mostrar modo de demonstração"</string>
