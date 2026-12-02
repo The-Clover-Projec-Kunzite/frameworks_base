@@ -18252,6 +18252,11 @@ public final class Settings {
         @Readable
         public static final String ANGLE_DYNAMIC_DENYLIST = "angle_dynamic_denylist";
 
+        /** @hide */
+        public static final String PLAY_STORE_DETACH_ENABLED = "play_store_detach_enabled";
+        /** @hide */
+        public static final String PLAY_STORE_DETACH_APPS = "play_store_detach_apps";
+
         /**
          * Force all PKGs to use ANGLE, regardless of any other settings
          * The value is a boolean (1 or 0).
