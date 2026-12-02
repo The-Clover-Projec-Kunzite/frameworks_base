@@ -1005,6 +1005,7 @@ public class ComputerEngine implements Computer {
             @PackageManager.ApplicationInfoFlagsBits long flags,
             int filterCallingUid, int userId) {
         if (!mUserManager.exists(userId)) return null;
+        if (isDetachedFromCaller(filterCallingUid, packageName)) return null;
         flags = updateFlagsForApplication(flags, userId);
 
         if (!isRecentsAccessingChildProfiles(Binder.getCallingUid(), userId)) {
@@ -1971,6 +1972,40 @@ public class ComputerEngine implements Computer {
         return null;
     }
 
+    private boolean isCallerVending(int callingUid) {
+        if (callingUid < Process.FIRST_APPLICATION_UID) return false;
+        int uid = callingUid;
+        if (Process.isSdkSandboxUid(uid)) {
+            uid = Process.getAppUidForSdkSandboxUid(uid);
+        } else if (Process.isIsolated(uid)) {
+            uid = getIsolatedOwner(uid);
+        }
+        final Object obj = mSettings.getSettingBase(UserHandle.getAppId(uid));
+        if (obj instanceof PackageStateInternal) {
+            return PlayStoreDetachPolicy.VENDING_PACKAGE.equals(
+                    ((PackageStateInternal) obj).getPackageName());
+        } else if (obj instanceof SharedUserSetting) {
+            final ArraySet<? extends PackageStateInternal> pss =
+                    ((SharedUserSetting) obj).getPackageStates();
+            if (pss != null) {
+                for (int i = 0; i < pss.size(); i++) {
+                    final PackageStateInternal ps = pss.valueAt(i);
+                    if (ps != null
+                            && PlayStoreDetachPolicy.VENDING_PACKAGE.equals(ps.getPackageName())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isDetachedFromCaller(int callingUid, String packageName) {
+        if (callingUid < Process.FIRST_APPLICATION_UID) return false;
+        return PlayStoreDetachPolicy.isPackageDetached(packageName)
+                && isCallerVending(callingUid);
+    }
+
     /**
      * Finds the owner for the provided isolated UID. Throws IllegalStateException if no such
      * isolated UID is found.
@@ -2648,6 +2683,9 @@ public class ComputerEngine implements Computer {
         }
         final String instantAppPkgName = getInstantAppPackageName(callingUid);
         final boolean callerIsInstantApp = instantAppPkgName != null;
+        if (ps != null && isDetachedFromCaller(callingUid, ps.getPackageName())) {
+            return true;
+        }
         final boolean packageArchivedForUser = ps != null && PackageArchiver.isArchived(
                 ps.getUserStateOrDefault(userId));
         // Don't treat hiddenUntilInstalled as an uninstalled state, phone app needs to access
