@@ -7534,12 +7534,12 @@ public final class Settings {
         /**
          * @hide
          */
-        public static final String STATUS_BAR_DYNAMIC_ISLAND_SCREEN_RECORDING = "status_bar_dynamic_island_screen_recording";
+        public static final String STATUS_BAR_DYNAMIC_ISLAND_BATTERY = "status_bar_dynamic_island_battery";
 
         /**
          * @hide
          */
-        public static final String STATUS_BAR_DYNAMIC_ISLAND_STOPWATCH = "status_bar_dynamic_island_stopwatch";
+        public static final String STATUS_BAR_DYNAMIC_ISLAND_BLUETOOTH = "status_bar_dynamic_island_bluetooth";
 
         /**
          * @hide

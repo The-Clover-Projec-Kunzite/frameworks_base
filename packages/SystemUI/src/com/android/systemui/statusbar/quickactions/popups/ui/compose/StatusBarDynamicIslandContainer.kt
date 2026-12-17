@@ -27,6 +27,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,11 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipId
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipModel
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+
+private val DynamicIslandTopPadding: Dp = 4.dp
 
 /** Phone-only centered dynamic island that pages through active popup chips. */
 @Composable
@@ -114,6 +118,8 @@ fun StatusBarDynamicIslandContainer(
         modifier =
             modifier
                 .padding(horizontal = 8.dp)
+                .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                .padding(top = DynamicIslandTopPadding)
                 .offset(x = cutoutSpec.horizontalOffset),
         contentAlignment = Alignment.Center,
     ) {

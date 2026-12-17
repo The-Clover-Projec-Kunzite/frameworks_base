@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.popups.ui.compose
 
 import android.view.DisplayCutout
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,9 +48,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.statusbar.quickactions.battery.shared.model.BatteryPopupModel
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupChipModel
 import com.android.systemui.statusbar.quickactions.popups.ui.model.PopupContentModel
-import com.android.systemui.statusbar.quickactions.screenrecord.shared.model.ScreenRecordPopupModel
 
 /** Single centered status bar capsule styled like a compact dynamic island. */
 @Composable
@@ -59,6 +61,7 @@ fun StatusBarDynamicIslandChip(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val view = LocalView.current
     val isMediaChip = viewModel.popupContent is PopupContentModel.Media
     val chipShape = RoundedCornerShape(50)
     val colors = viewModel.colors
@@ -77,6 +80,18 @@ fun StatusBarDynamicIslandChip(
             isPopupShown = viewModel.isPopupShown,
             colorScheme = MaterialTheme.colorScheme,
         )
+    val popupContent = viewModel.popupContent
+    if (popupContent is PopupContentModel.Battery && viewModel.icons.isNotEmpty()) {
+        BatteryStatusIslandChip(
+            viewModel = viewModel,
+            batteryModel = popupContent.model,
+            onTap = onTap,
+            cutoutSpec = cutoutSpec,
+            modifier = modifier,
+        )
+        return
+    }
+
     if (viewModel.popupContent.isUtilityStatusContent() && viewModel.icons.isNotEmpty()) {
         UtilityStatusIslandChip(
             viewModel = viewModel,
@@ -91,18 +106,16 @@ fun StatusBarDynamicIslandChip(
     }
 
     val compactWidth = compactIslandWidthFor(viewModel.popupContent)
-    val hasInlineTimer = viewModel.popupContent is PopupContentModel.Stopwatch
     val trailingDecorationWidth =
-        when (val popupContent = viewModel.popupContent) {
+        when (val content = viewModel.popupContent) {
             is PopupContentModel.Media ->
-                if (popupContent.model.isPlaying) {
+                if (content.model.isPlaying) {
                     14.dp
                 } else if (pageCount > 1) {
                     11.dp
                 } else {
                     0.dp
                 }
-            is PopupContentModel.ScreenRecord -> 11.dp
             else -> {
                 if (pageCount > 1) 11.dp else 0.dp
             }
@@ -127,8 +140,11 @@ fun StatusBarDynamicIslandChip(
                 .clip(chipShape)
                 .background(chipBackgroundColor)
                 .border(width = 1.dp, color = chipOutline, shape = chipShape)
-                .clickable(onClick = onTap)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .clickable {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onTap()
+                }
+                .padding(horizontal = 12.dp, vertical = 3.dp),
         horizontalArrangement =
             if (isMediaChip) Arrangement.SpaceBetween else Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -154,12 +170,7 @@ fun StatusBarDynamicIslandChip(
         }
 
         viewModel.chipText
-            ?.takeIf {
-                !isMediaChip &&
-                    viewModel.popupContent !is PopupContentModel.ScreenRecord &&
-                    !hasInlineTimer &&
-                    it.isNotBlank()
-            }
+            ?.takeIf { !isMediaChip && it.isNotBlank() }
             ?.let { text ->
                 Text(
                     text = text,
@@ -171,9 +182,9 @@ fun StatusBarDynamicIslandChip(
                 )
             }
 
-        when (val popupContent = viewModel.popupContent) {
+        when (val content = viewModel.popupContent) {
             is PopupContentModel.Media ->
-                if (popupContent.model.isPlaying) {
+                if (content.model.isPlaying) {
                     AudioReactiveBars(
                         isPlaying = true,
                         color = chipContentColor,
@@ -181,31 +192,6 @@ fun StatusBarDynamicIslandChip(
                 } else if (pageCount > 1) {
                     SwipeHint(color = chipContentColor.copy(alpha = 0.72f))
                 }
-            is PopupContentModel.ScreenRecord ->
-                when (val model = popupContent.model) {
-                    is ScreenRecordPopupModel.Starting ->
-                        StatusContent(
-                            text = viewModel.chipText.orEmpty(),
-                            color = chipContentColor,
-                            showSwipeHint = pageCount > 1,
-                        )
-                    is ScreenRecordPopupModel.Recording ->
-                        StatusContent(
-                            text = viewModel.chipText.orEmpty(),
-                            color = chipContentColor,
-                            showSwipeHint = pageCount > 1,
-                        )
-                }
-            is PopupContentModel.Stopwatch ->
-                StatusContent(
-                    text =
-                        popupContent.model.elapsedTimeText
-                            ?: rememberElapsedDurationText(
-                                popupContent.model.baseElapsedRealtimeMs
-                            ),
-                    color = chipContentColor,
-                    showSwipeHint = pageCount > 1,
-                )
             else -> {
                 if (pageCount > 1) {
                     SwipeHint(color = chipContentColor.copy(alpha = 0.72f))
@@ -225,59 +211,45 @@ private fun UtilityStatusIslandChip(
     chipOutline: Color,
     modifier: Modifier = Modifier,
 ) {
-    val rightSegmentWidth =
-        when (viewModel.popupContent) {
-            is PopupContentModel.Flashlight -> 52.dp
-            is PopupContentModel.Alarm -> 72.dp
-            else -> 80.dp
-        }
-    val connectedIslandWidth =
-        (CompactUtilityConnectedIslandChromeWidth +
-                cutoutSpec.embeddedGapWidth +
-                rightSegmentWidth)
-            .coerceIn(
-                CompactUtilityConnectedIslandMinWidth,
-                CompactUtilityConnectedIslandMaxWidth,
-            )
-    val utilityText =
-        when (val popupContent = viewModel.popupContent) {
-            is PopupContentModel.ScreenRecord ->
-                when (val model = popupContent.model) {
-                    is ScreenRecordPopupModel.Starting -> "${model.secondsUntilStarted}s"
-                    is ScreenRecordPopupModel.Recording ->
-                        rememberElapsedDurationText(model.startElapsedRealtimeMs)
-                }
-            is PopupContentModel.Stopwatch ->
-                popupContent.model.elapsedTimeText
-                    ?: rememberElapsedDurationText(popupContent.model.baseElapsedRealtimeMs)
-            is PopupContentModel.Alarm -> viewModel.chipText.orEmpty()
-            is PopupContentModel.Flashlight -> viewModel.chipText.orEmpty()
-            else -> ""
-        }
+    val view = LocalView.current
+    val chipShape = RoundedCornerShape(50)
+    val segmentWidth = UtilityIslandSegmentWidth
+    val sidePadding = UtilityIslandSidePadding
+    val islandWidth =
+        (sidePadding * 2 + segmentWidth * 2 + cutoutSpec.embeddedGapWidth)
+            .coerceAtLeast(CompactUtilityConnectedIslandMinWidth)
+    val utilityText = viewModel.chipText.orEmpty()
 
     Row(
         modifier =
             modifier
                 .defaultMinSize(minHeight = 32.dp)
-                .width(connectedIslandWidth)
-                .clip(RoundedCornerShape(50))
+                .width(islandWidth)
+                .clip(chipShape)
                 .background(chipBackgroundColor)
-                .border(width = 1.dp, color = chipOutline, shape = RoundedCornerShape(50))
-                .clickable(onClick = onTap),
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
+                .border(width = 1.dp, color = chipOutline, shape = chipShape)
+                .clickable {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onTap()
+                }
+                .padding(horizontal = sidePadding, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(modifier = Modifier.width(10.dp))
-        Icon(
-            icon = viewModel.icons.first().icon,
-            modifier = Modifier.size(16.dp),
-            tint = chipContentColor,
-        )
-        Spacer(modifier = Modifier.width(cutoutSpec.embeddedGapWidth))
         Box(
-            modifier =
-                Modifier.width(rightSegmentWidth)
-                    .padding(start = 6.dp, top = 7.dp, bottom = 7.dp, end = 6.dp),
+            modifier = Modifier.width(segmentWidth),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Icon(
+                icon = viewModel.icons.first().icon,
+                modifier = Modifier.size(16.dp),
+                tint = chipContentColor,
+            )
+        }
+
+        Spacer(modifier = Modifier.width(cutoutSpec.embeddedGapWidth))
+
+        Box(
+            modifier = Modifier.width(segmentWidth),
             contentAlignment = Alignment.CenterEnd,
         ) {
             Text(
@@ -290,7 +262,6 @@ private fun UtilityStatusIslandChip(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
     }
 }
 
@@ -324,8 +295,9 @@ private fun SwipeHint(color: Color) {
     ) {
         repeat(2) {
             Box(
-                modifier = Modifier.size(width = 3.dp, height = 3.dp)
-                    .background(color = color, shape = CircleShape)
+                modifier =
+                    Modifier.size(width = 3.dp, height = 3.dp)
+                        .background(color = color, shape = CircleShape)
             )
         }
     }
@@ -333,16 +305,19 @@ private fun SwipeHint(color: Color) {
 
 private val CompactIslandMaxWidth = 192.dp
 private val CompactMediaIslandWidth = 108.dp
-private val CompactTimerIslandWidth = 116.dp
-private val CompactRecordingIslandWidth = 88.dp
-private val CompactAlarmIslandWidth = 92.dp
 private val CompactUtilityIslandWidth = 74.dp
-private val CompactUtilityConnectedIslandChromeWidth = 42.dp
-private val CompactUtilityConnectedIslandMinWidth = 132.dp
-private val CompactUtilityConnectedIslandMaxWidth = 188.dp
+private val CompactUtilityConnectedIslandMinWidth = 110.dp
+
+private val UtilityIslandSegmentWidth = 34.dp
+private val UtilityIslandSidePadding = 6.dp
+
+private val BatteryIslandSegmentWidth = 38.dp
+private val BatteryIslandSidePadding = 6.dp
+
 private val DynamicIslandEmbeddedGapFallbackWidth = 38.dp
 private val DynamicIslandEmbeddedGapMinWidth = 34.dp
 private val DynamicIslandEmbeddedGapMaxWidth = 88.dp
+
 private val DynamicIslandEmbeddedGapSidePadding = 10.dp
 
 data class DynamicIslandCutoutSpec(
@@ -389,23 +364,75 @@ private fun DisplayCutout.topBoundingRectOrNull() =
     getBoundingRectTop().takeUnless { it.isEmpty }
 
 private fun PopupContentModel.isUtilityStatusContent(): Boolean {
-    return this is PopupContentModel.ScreenRecord ||
-        this is PopupContentModel.Stopwatch ||
-        this is PopupContentModel.Alarm ||
-        this is PopupContentModel.Flashlight
+    return this is PopupContentModel.Flashlight || this is PopupContentModel.Battery || this is PopupContentModel.Bluetooth
 }
 
 private fun compactIslandWidthFor(content: PopupContentModel): Dp? {
     return when (content) {
         is PopupContentModel.Media -> CompactMediaIslandWidth
-        is PopupContentModel.ScreenRecord ->
-            when (content.model) {
-                is ScreenRecordPopupModel.Starting -> CompactTimerIslandWidth
-                is ScreenRecordPopupModel.Recording -> CompactRecordingIslandWidth
-            }
-        is PopupContentModel.Stopwatch -> CompactTimerIslandWidth
-        is PopupContentModel.Alarm -> CompactAlarmIslandWidth
         is PopupContentModel.Flashlight -> CompactUtilityIslandWidth
+        is PopupContentModel.Battery -> CompactUtilityIslandWidth
+        is PopupContentModel.Bluetooth -> CompactUtilityIslandWidth
         else -> null
+    }
+}
+
+@Composable
+private fun BatteryStatusIslandChip(
+    viewModel: PopupChipModel.Shown,
+    batteryModel: BatteryPopupModel,
+    onTap: () -> Unit,
+    cutoutSpec: DynamicIslandCutoutSpec,
+    modifier: Modifier = Modifier,
+) {
+    val accentColor = if (batteryModel.isCharging) Color(0xFF34D399) else Color(0xFFFF5A5F)
+    val chipShape = RoundedCornerShape(50)
+    val segmentWidth = BatteryIslandSegmentWidth
+    val sidePadding = BatteryIslandSidePadding
+
+    Row(
+        modifier =
+            modifier
+                .defaultMinSize(minHeight = 32.dp)
+                .width(sidePadding * 2 + segmentWidth * 2 + cutoutSpec.embeddedGapWidth)
+                .clip(chipShape)
+                .background(Color.Black)
+                .clickable(onClick = onTap)
+                .padding(horizontal = sidePadding, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.width(segmentWidth),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Icon(
+                icon = viewModel.icons.first().icon,
+                modifier = Modifier.size(15.dp),
+                tint = accentColor,
+            )
+        }
+
+        Spacer(modifier = Modifier.width(cutoutSpec.embeddedGapWidth))
+
+        Row(
+            modifier = Modifier.width(segmentWidth),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${batteryModel.level}%",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                maxLines = 1,
+            )
+            Spacer(modifier = Modifier.width(3.dp))
+            CircularProgressIndicator(
+                progress = { (batteryModel.level / 100f).coerceIn(0f, 1f) },
+                modifier = Modifier.size(11.dp),
+                color = accentColor,
+                trackColor = Color.White.copy(alpha = 0.2f),
+                strokeWidth = 1.8.dp,
+            )
+        }
     }
 }

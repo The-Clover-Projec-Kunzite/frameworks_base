@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,8 +64,8 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.dynamicisland.media.shared.model.MediaControlChipModel
 import kotlinx.coroutines.delay
 
-private val PopupShape = RoundedCornerShape(34.dp)
-private val ArtworkShape = RoundedCornerShape(24.dp)
+private val PopupShape = RoundedCornerShape(28.dp)
+private val ArtworkShape = RoundedCornerShape(18.dp)
 
 /** Expanded media controls for the centered dynamic island. */
 @Composable
@@ -74,33 +75,33 @@ fun MediaControlPopup(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     Surface(
-        color = Color(0xF21A1A1A),
-        contentColor = Color.White,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = PopupShape,
         shadowElevation = 12.dp,
-        modifier = modifier.widthIn(min = 320.dp, max = 400.dp),
+        modifier = modifier.fillMaxWidth().widthIn(max = 396.dp).padding(horizontal = 10.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier =
                     Modifier.fillMaxWidth().clickable(enabled = model.openApp != null) {
                         model.openApp?.invoke()
                     },
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MediaArtwork(model = model)
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     model.appName?.takeIf { it.isNotBlank() }?.let { appName ->
                         Text(
                             text = appName.uppercase(),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = accent.copy(alpha = 0.82f),
                             maxLines = 1,
@@ -109,17 +110,17 @@ fun MediaControlPopup(
                     }
                     Text(
                         text = model.songName?.toString().orEmpty(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = LocalContentColor.current,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     model.artistName?.takeIf { it.isNotBlank() }?.let { artist ->
                         Text(
                             text = artist.toString(),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White.copy(alpha = 0.72f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalContentColor.current.copy(alpha = 0.8f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -140,26 +141,30 @@ fun MediaControlPopup(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val secondaryButtonContainer =
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+                val secondaryButtonTint = MaterialTheme.colorScheme.onSurface
+
                 MediaActionButton(
                     action = model.previousAction,
-                    containerColor = Color.White.copy(alpha = 0.11f),
-                    iconTint = Color.White,
+                    containerColor = secondaryButtonContainer,
+                    iconTint = secondaryButtonTint,
                 )
                 MediaActionButton(
                     action = model.playOrPause,
                     containerColor = accent,
                     iconTint = MaterialTheme.colorScheme.onPrimary,
-                    buttonSize = 72.dp,
-                    iconSize = 28.dp,
+                    buttonSize = 58.dp,
+                    iconSize = 24.dp,
                     emphasized = true,
                 )
                 MediaActionButton(
                     action = model.nextAction,
-                    containerColor = Color.White.copy(alpha = 0.11f),
-                    iconTint = Color.White,
+                    containerColor = secondaryButtonContainer,
+                    iconTint = secondaryButtonTint,
                 )
             }
         }
@@ -178,14 +183,14 @@ private fun MediaArtwork(model: MediaControlChipModel) {
             )
     Box(
         modifier =
-            Modifier.size(76.dp)
+            Modifier.size(64.dp)
                 .clip(ArtworkShape)
                 .background(Color.White.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center,
     ) {
         UiIconView(
             icon = artwork,
-            modifier = Modifier.size(76.dp),
+            modifier = Modifier.size(64.dp),
             tint = Color.Unspecified,
         )
     }
@@ -227,25 +232,25 @@ private fun MediaProgressSection(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = formatElapsedTime(displayedPositionMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.60f),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = formatElapsedTime(durationMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.60f),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         AndroidView(
-            modifier = Modifier.fillMaxWidth().height(28.dp),
+            modifier = Modifier.fillMaxWidth().height(24.dp),
             factory = { context ->
                 SeekBar(context).apply {
                     max = durationMs.toClampedInt()
@@ -302,8 +307,8 @@ private fun MediaActionButton(
     action: MediaAction?,
     containerColor: Color,
     iconTint: Color,
-    buttonSize: Dp = 54.dp,
-    iconSize: Dp = 22.dp,
+    buttonSize: Dp = 46.dp,
+    iconSize: Dp = 20.dp,
     emphasized: Boolean = false,
 ) {
     if (action == null || action.icon == null) {
